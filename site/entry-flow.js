@@ -84,6 +84,25 @@
  };
  const sceneURL=scene=>scene.section==='detail'?`/work/${encodeURIComponent(scene.key)}`:scene.section==='home'?'/':`/?view=${scene.section==='about'?(scene.phoneView==='contact'?'contact':'about'):scene.section}`;
  const initialScene=history.state?.portfolioScene||routeScene();
+ // Vercel's automatic tracker ignores query-only navigation. Count the same
+ // scene changes the router commits, independently of camera and slide updates.
+ let lastAnalyticsRoute;
+ function trackScene(scene, landing=false){
+  const url=new URL(sceneURL(scene),location.origin);
+  const route=url.searchParams.has('view')?'/'+url.searchParams.get('view'):url.pathname;
+  if(route===lastAnalyticsRoute)return;
+  lastAnalyticsRoute=route;
+  if(landing){
+   const incoming=new URLSearchParams(location.search);
+   for(const key of ['utm_source','utm_medium','utm_campaign','utm_content','utm_term']){
+    if(incoming.has(key))url.searchParams.set(key,incoming.get(key));
+   }
+  }
+  // Capture the URL now: queued views can be delivered after another navigation.
+  window.va ||= function(){(window.vaq ||= []).push(arguments)};
+  window.va('beforeSend',event=>event.type==='pageview'?{...event,url:url.href}:event);
+  window.va('pageview',{route});
+ }
  let historyDepth=history.state?.portfolioDepth||0,lastHistorySave=0;
  const snapshotScene=()=>{const state=window.portfolioRuntime,section=mode;return{section,key:section==='detail'?state?.focusedKey:null,phoneView,origin,camera:state?.camera,returnCamera:state?.returnCamera,overviewZoom:state?.workOverviewActive?state?.workOverviewCamera?.zoom:null,materialIndex:state?.materialIndex||0,...(section==='process'?{returnScene:processReturnScene||{section:processReturnMode}}:{})}};
  const sameScene=(a,b)=>a?.section===b?.section&&(a?.key||null)===(b?.key||null)&&(a?.section!=='about'||a?.phoneView===b?.phoneView);
@@ -92,7 +111,9 @@
   if(historyRestoring||!booted)return;
   if(sameScene(history.state?.portfolioScene,scene))return;
   rememberScene(true);history.pushState({portfolioDepth:++historyDepth,portfolioScene:scene},'',sceneURL(scene));
+  trackScene(scene);
  }
+ trackScene(initialScene,true);
  history.replaceState({...history.state,portfolioDepth:historyDepth,portfolioScene:initialScene},'',sceneURL(initialScene));
  window.portfolioHistory=Object.freeze({native(key){
   if(!booted||pending||historyRestoring||!['work','detail'].includes(mode))return;
@@ -138,7 +159,7 @@
   announceSettled();rememberScene();
   (mode==='home'?root.querySelector('#enter-work'):document.getElementById('studio-back'))?.focus({preventScroll:true});
  }
- addEventListener('popstate',event=>{event.stopImmediatePropagation();historyDepth=event.state?.portfolioDepth||0;const scene=event.state?.portfolioScene||routeScene();if(booted)void restoreHistory(scene)},true);
+ addEventListener('popstate',event=>{event.stopImmediatePropagation();historyDepth=event.state?.portfolioDepth||0;const scene=event.state?.portfolioScene||routeScene();trackScene(scene);if(booted)void restoreHistory(scene)},true);
  const announceTarget=target=>{document.body.dataset.entryTarget=target;dispatchEvent(new CustomEvent('portfolio:entryintent',{detail:{target}}))};
  const announceSettled=()=>dispatchEvent(new CustomEvent('portfolio:entrysettled',{detail:{mode}}));
  const setMode=(next,restore=true)=>{

@@ -51,6 +51,7 @@ for(const name of ['index.html','404.html']){const file=path.join(site,name),bef
   s=s.replace('<script src="/entry-flow.js">',`<script src="/${asset}"></script><script src="/entry-flow.js">`);
  }
  if(!s.includes('id="entry-noscript"'))s=s.replace('</head>','<noscript id="entry-noscript"><style>#studio-loader{display:none!important}body{overflow:auto!important}</style></noscript>\n</head>');
+ if(!s.includes('src="/_vercel/insights/script.js"'))s=s.replace('<noscript id="entry-noscript">','<script defer fetchpriority="low" data-disable-auto-track="1" src="/_vercel/insights/script.js"></script>\n<noscript id="entry-noscript">');
  if(fs.readFileSync(file,'utf8')!==before)throw Error(name+' changed concurrently; rerun');
  if(s!==before)fs.writeFileSync(file,s);
 }
