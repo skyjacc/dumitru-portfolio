@@ -58,6 +58,7 @@ let finish,
   skipped = false,
   done = false,
   closing = false,
+  preparing = false,
   pendingSize = true;
 let loaded = 0;
 const update = () => {
@@ -167,21 +168,42 @@ function ready(callback, images) {
   if (!images.length) show();
 }
 function requestDraw() {
-  if (!frame && engine && !done && !document.hidden) frame = requestAnimationFrame(draw);
+  if (!frame && !preparing && engine && !done && !document.hidden) frame = requestAnimationFrame(draw);
 }
-function draw(now) {
+// Keep skip, resize and keyboard events responsive during the first engraving.
+async function prepare() {
+  let deadline = performance.now() + 12;
+  for (const _ of engine.resize()) {
+    if (performance.now() < deadline) continue;
+    if (typeof globalThis.scheduler?.yield === 'function') await globalThis.scheduler.yield();
+    else await new Promise((resolve) => setTimeout(resolve, 0));
+    if (!engine || done || pendingSize || document.hidden) {
+      pendingSize = true;
+      return;
+    }
+    deadline = performance.now() + 12;
+  }
+}
+async function draw(now) {
   frame = 0;
   if (!engine || document.hidden || done) return;
-  const still = motion.matches;
-  if (now - last < 14 && !pendingSize && !still) return requestDraw();
-  const elapsed = Math.max(0, now - born),
-    dt = Math.max(0, now - last);
-  last = now;
   try {
     if (pendingSize) {
-      engine.resize();
       pendingSize = false;
-    }
+      preparing = true;
+      try {
+        await prepare();
+      } finally {
+        preparing = false;
+      }
+      if (!engine || done || document.hidden) return;
+      if (pendingSize) return requestDraw();
+      now = performance.now();
+    } else if (now - last < 14 && !motion.matches) return requestDraw();
+    const still = motion.matches;
+    const elapsed = Math.max(0, now - born),
+      dt = Math.max(0, now - last);
+    last = now;
     const pose = gaze.pose(elapsed, dt, closing ? Math.max(0.01, now - end) : 0, still);
     engine.draw(pose);
     if (!still) requestDraw();
@@ -256,7 +278,7 @@ window.portfolioLoader = Object.freeze({
   }),
 });
 try {
-  engine = createAsciiEye(ink);
+  if (preview || !motion.matches) engine = createAsciiEye(ink);
 } catch {}
 if (engine) requestDraw();
 else {

@@ -3,7 +3,8 @@
 function createAsciiEye(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return null;
-  const { min, max, abs, sin, cos, sqrt, floor, round, hypot } = Math;
+  const { min, max, abs, sin, cos, sqrt, floor, round } = Math;
+  const distance = (x, y) => sqrt(x * x + y * y);
   const unit = (t) => min(1, max(0, t));
   const smooth = (t) => {
     t = unit(t);
@@ -51,18 +52,17 @@ function createAsciiEye(canvas) {
   ];
   const inks = [...ivory, ...carmine, '#40b3ac', '#e53836', '#135758', '#a51a25'];
   const paletteLength = ivory.length;
+  const density = (amount) => min(12, floor(amount * 11.7 + 1.54));
+  const inkScale = 8.4;
 
   // Use one stamp for each (weight, ink) pair. Only changed cells are repainted.
-  let cw, ch, columns, rows, cells, grid, buffer, pixels, stamps;
-  function typeset(width, height) {
+  let cw, ch, columns, rows, cells, grid, buffer, pixels, stamps, source;
+  let needsCommit = false;
+  function* typeset(width, height) {
     columns = min(204, max(121, round(width / 6.05)));
     cw = max(6, round(min(width * Math.max(1.6, Math.min(devicePixelRatio || 1, 2)), 1960) / columns));
     ch = round(cw * 1.38);
     rows = round(((height / width) * columns * cw) / ch);
-    canvas.width = columns * cw;
-    canvas.height = rows * ch;
-    ctx.fillStyle = paper;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     const atlas = document.createElement('canvas');
     atlas.width = cw * glyphs.length;
     atlas.height = ch * inks.length;
@@ -72,12 +72,18 @@ function createAsciiEye(canvas) {
     brush.font = 'bold ' + round(cw * 1.67) + 'px Consolas, "Liberation Mono", monospace';
     brush.textAlign = 'center';
     brush.textBaseline = 'middle';
-    inks.forEach((ink, row) => {
-      // A restrained halo from the same printed glyph softens the grid at a distance.
-      if (row < paletteLength * 2 && row % paletteLength >= 3) {
-        brush.fillStyle = ink;
+    for (const [row, ink] of inks.entries()) {
+      const weight = row % paletteLength;
+      // The density and ink ramps share one input. Only draw matching
+      // glyphs and their neighbours, including any bleed from adjacent rows.
+      // Ramp boundaries and colour fringes can use the full alphabet.
+      const narrow = row < paletteLength * 2 && weight > 0 && weight < paletteLength - 1;
+      const start = narrow ? max(4, 4 * density((weight - 1) / inkScale) - 1) : 4;
+      const end = narrow ? min(glyphs.length, 4 * density((weight + 2) / inkScale) + 5) : glyphs.length;
+      brush.fillStyle = ink;
+      if (row < paletteLength * 2 && weight >= 3) {
         brush.globalAlpha = row < paletteLength ? 0.28 : 0.41;
-        for (let i = 4; i < glyphs.length; i++) {
+        for (let i = start; i < end; i++) {
           const x = (i + 0.5) * cw,
             y = (row + 0.535) * ch;
           brush.fillText(glyphs[i], x, y + ch * 0.093, cw);
@@ -85,34 +91,36 @@ function createAsciiEye(canvas) {
         }
         brush.globalAlpha = 1;
       }
-      brush.fillStyle = ink;
-      for (let i = 0; i < glyphs.length; i++)
-        brush.fillText(glyphs[i], (i + 0.5) * cw, (row + 0.535) * ch, cw);
-    });
+      for (let i = start; i < end; i++) brush.fillText(glyphs[i], (i + 0.5) * cw, (row + 0.535) * ch, cw);
+      yield;
+    }
     // Flatten the atlas once. A typed copy per tile avoids thousands of
     // individual draw calls when the lids sweep across the whole field.
-    const source = new Uint32Array(brush.getImageData(0, 0, atlas.width, atlas.height).data.buffer);
-    stamps = Array.from({ length: inks.length * glyphs.length }, (_, code) => {
-      const x = (code % glyphs.length) * cw,
-        y = floor(code / glyphs.length) * ch;
-      return Array.from({ length: ch }, (_, j) => {
-        const start = (y + j) * atlas.width + x;
-        return source.subarray(start, start + cw);
-      });
-    });
-    buffer = ctx.createImageData(canvas.width, canvas.height);
+    source = new Uint32Array(brush.getImageData(0, 0, atlas.width, atlas.height).data.buffer);
+    stamps = [];
+    buffer = ctx.createImageData(columns * cw, rows * ch);
     pixels = new Uint32Array(buffer.data.buffer);
     pixels.fill(source[0]);
   }
   function mark(shade, red, grain) {
     if (shade < 0.052) return 0;
     const amount = unit(shade + (grain - 0.5) * 0.069);
-    const density = min(12, floor(amount * 11.7 + 1.54));
-    const ink = (red ? paletteLength : 0) + min(8, floor(amount * 8.4));
-    return ink * glyphs.length + density * 4 + floor(grain * 4);
+    const ink = (red ? paletteLength : 0) + min(8, floor(amount * inkScale));
+    return ink * glyphs.length + density(amount) * 4 + floor(grain * 4);
+  }
+  function glyphRows(code) {
+    const x = (code % glyphs.length) * cw;
+    const y = floor(code / glyphs.length) * ch;
+    const slices = [];
+    for (let j = 0; j < ch; j++) {
+      const start = (y + j) * glyphs.length * cw + x;
+      slices.push(source.subarray(start, start + cw));
+    }
+    stamps[code] = slices;
+    return slices;
   }
   function stamp(code, x, y) {
-    const glyph = stamps[code],
+    const glyph = stamps[code] || glyphRows(code),
       width = buffer.width;
     let offset = y * width + x;
     for (let i = 0; i < ch; i++, offset += width) pixels.set(glyph[i], offset);
@@ -120,7 +128,7 @@ function createAsciiEye(canvas) {
 
   // The central 464 units are the main engraving, with additional edge bleed. The almond tilts down
   // toward the outer canthus. Upper and lower lids have different curvatures.
-  function etch(width, height) {
+  function* etch(width, height) {
     cells = [];
     grid = new Uint16Array(rows * columns);
     const step = (height / width > 0.65 ? 476 : 516) / columns;
@@ -129,6 +137,7 @@ function createAsciiEye(canvas) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
     }
+    const halfHeight = (rows * 0.5 * step * ch) / cw;
     for (let i = 0; i < columns; i++) {
       const x = (i + 0.5 - columns / 2) * step;
       const a = abs(x / 210);
@@ -136,6 +145,7 @@ function createAsciiEye(canvas) {
       const seam = x * 0.189 + 2.9 * sin(x * 0.023);
       const top = seam - (83 - 3.1 * cos(x * 0.022) - 6.5 * sin(x * 0.021)) * arch;
       const bottom = seam + (79 + 3.5 * cos(x * 0.02) + 2.4 * sin(x * 0.021)) * arch;
+      const side = unit((1.228 - a) / 0.37);
       for (let j = 0; j < rows; j++) {
         const y = ((j + 0.5 - rows / 2) * step * ch) / cw;
         const grain = noise(),
@@ -144,18 +154,19 @@ function createAsciiEye(canvas) {
         const inside = y > top && y < bottom;
         const upper = y < seam;
         const spread = upper ? top - y : y - bottom;
-        const fade = unit((1.228 - a) / 0.37) * unit(((rows * 0.5 * step * ch) / cw - abs(y)) / 39);
+        const fade = side * unit((halfHeight - abs(y)) / 39);
+        if (!inside && fade === 0) continue;
         // Uneven pools of light, hatched folds and a dark wet lash line.
         const knot =
           sin(0.134 * x + 0.168 * y + sin(y * 0.19)) +
           cos(0.214 * x - 0.271 * y) +
           sin(0.351 * y - 0.019 * x);
         const ridge = spread + knot * 1.8 + sin(x * 0.07) * 2.5;
-        const cheek = unit(1 - hypot((x + 146) / 177, (y - 108) / 90));
-        const brow = unit(1 - hypot((x - 182) / 86, (y + 59) / 114));
-        const edge = unit(1 - hypot((x + 203) / 130, (y + 105) / 70));
-        const glint = unit(1 - hypot((x - 190) / 37, (y + 22) / 47));
-        const reflection = unit(1 - hypot((x + 155) / 91, (y - 140) / 16));
+        const cheek = unit(1 - distance((x + 146) / 177, (y - 108) / 90));
+        const brow = unit(1 - distance((x - 182) / 86, (y + 59) / 114));
+        const edge = unit(1 - distance((x + 203) / 130, (y + 105) / 70));
+        const glint = unit(1 - distance((x - 190) / 37, (y + 22) / 47));
+        const reflection = unit(1 - distance((x + 155) / 91, (y - 140) / 16));
         const highlight = max(cheek * 1.48 + reflection * 0.75, glint * 1.25, brow * 0.95, edge * 0.96);
         const cut = upper ? smooth((ridge - 14) / 27) : smooth((ridge - 14) / 16);
         const wisps = band(ridge - 27, 12) + 0.48 * band(ridge - 66, 12) + 0.27 * band(ridge - 97, 9);
@@ -181,8 +192,9 @@ function createAsciiEye(canvas) {
         if (!inside && !etched && (a > 1.17 || fade < 0.04)) continue;
 
         // A red capillary bed beneath the white, concentrated at the corners.
-        const vessel = sin(y * 0.32 + x * 0.12 + sin(x * 0.147) * 1.12 + sin(y * 0.077 + x * 0.05) * 1.6);
-        const sclera = 0.968 - 0.13 * a - 0.039 * abs(knot) - 0.08 * chance;
+        const vessel =
+          inside && sin(y * 0.32 + x * 0.12 + sin(x * 0.147) * 1.12 + sin(y * 0.077 + x * 0.05) * 1.6);
+        const sclera = inside ? 0.968 - 0.13 * a - 0.039 * abs(knot) - 0.08 * chance : 0;
         const blood = a > 0.707 + 0.162 * variation || (a > 0.517 && vessel > 0.765 + 0.126 * chance);
         cells.push({
           x,
@@ -206,6 +218,7 @@ function createAsciiEye(canvas) {
           last: 0,
         });
       }
+      yield;
     }
   }
 
@@ -328,15 +341,25 @@ function createAsciiEye(canvas) {
       right = max(right, c.px + cw);
       bottom = max(bottom, c.py + ch);
     }
-    if (right > left) ctx.putImageData(buffer, 0, 0, left, top, right - left, bottom - top);
+    if (needsCommit) {
+      // Changing either canvas dimension clears the displayed bitmap.
+      // Keep the last frame on screen until its replacement is complete.
+      if (canvas.width !== buffer.width) canvas.width = buffer.width;
+      if (canvas.height !== buffer.height) canvas.height = buffer.height;
+      ctx.putImageData(buffer, 0, 0);
+      needsCommit = false;
+    } else if (right > left) ctx.putImageData(buffer, 0, 0, left, top, right - left, bottom - top);
   }
   return {
     draw,
-    resize() {
+    // Each step prepares one ink or one column. The caller budgets the work
+    // and may abandon a partial grid on resize, skip or tab suspension.
+    *resize() {
       const { width, height } = canvas.getBoundingClientRect();
       if (!width || !height) return;
-      typeset(width, height);
-      etch(width, height);
+      yield* typeset(width, height);
+      yield* etch(width, height);
+      needsCommit = true;
     },
   };
 }

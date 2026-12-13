@@ -93,7 +93,10 @@ def verify(files):
         f"assets/about/instagram/{name}.jpg"
         for name in ["avatar", *(f"photo-{i}" for i in range(1, 7))]
     )
-    needed.update(f"assets/previews/photo-{i}.webp" for i in range(1, 7))
+    needed.update(
+        f"assets/previews/photo-{i}{suffix}.webp"
+        for i in range(1, 7) for suffix in ("", "-352")
+    )
     if needed - public:
         raise ValueError("Incomplete export: " + str(sorted(needed - public)))
 

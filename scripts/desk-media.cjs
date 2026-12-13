@@ -119,6 +119,8 @@ const media = Object.fromEntries(
     },
   ])
 );
-// The same phone fills most of the viewport when the profile or contact panel is open.
-media.phone.focusSizes = 'min(92vw,86svh,700px)';
+// The square image contains a narrow phone (606 × 1205 inside 1254 × 1254).
+// Estimate the full image, including its transparent margins, at reading size.
+media.phone.focusSizes =
+  '(orientation: landscape) and (max-height: 520px) min(100vw, 165svh, 781px), min(190vw, 90svh, 781px)';
 module.exports = { media, sourceWidths };

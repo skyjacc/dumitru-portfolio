@@ -141,7 +141,9 @@ body[data-returning='true'] #portfolio-ui .studio-nav {
     }
   }
 }
-@media (max-width: 600px) {
+/* Match the four-column breakpoint in portfolio.css. Back adds one
+   column, including split views between 601 and 680 CSS pixels. */
+@media (max-width: 680px) {
   #portfolio-ui .studio-nav.studio-nav-has-back {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     max-width: 500px;

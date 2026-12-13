@@ -292,7 +292,11 @@
     ui.querySelector('#language-control'),
   ].forEach((el) => layoutObserver.observe(el));
   addEventListener('resize', scheduleMeasure);
-  addEventListener('portfolio:entrystate', scheduleMeasure);
+  addEventListener('portfolio:entrystate', ({ detail }) => {
+    // Resolve the new bottom inset before the first phone keyframe is built.
+    if (detail.mode === 'about') measureSafeArea();
+    else scheduleMeasure();
+  });
 
   const requestReturn = () => window.portfolioEntry?.back();
   workToggle.onclick = (event) => {
@@ -357,7 +361,7 @@
   let previous = '',
     displayedKey = '',
     announcedSelection = '';
-  const update = () => {
+  const update = (event) => {
     const state = window.portfolioRuntime;
     const customProcess = window.portfolioEntry?.mode === 'process',
       customAbout = window.portfolioEntry?.mode === 'about',
@@ -371,7 +375,11 @@
     if (focusedProject) lastProject = focusedProject;
     const index = state.materialIndex;
     const intended = document.body.dataset.entryTarget;
-    const contactView = document.body.dataset.phoneView === 'contact';
+    // An inner tab publishes its new view before the route listener has
+    // mirrored it on <body>. Use that event directly, independent of listener order.
+    const phoneView =
+      event?.type === 'portfolio:phoneview' ? event.detail.view : document.body.dataset.phoneView;
+    const contactView = phoneView === 'contact';
     const signature = [
       i18n.locale,
       state.focusedKey,

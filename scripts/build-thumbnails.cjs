@@ -38,7 +38,8 @@ function write(src, filename, width, quality) {
   );
 }
 
-for (const project of data.projects.filter((p) => p.portfolioCase)) {
+const profileOnly = process.argv.includes('--profile-only');
+for (const project of profileOnly ? [] : data.projects.filter((p) => p.portfolioCase)) {
   write(project.images[0], project.key, 640, 80);
   project.images.forEach((src, i) => {
     const poster = data.videoPosters.find((item) => item.video === src)?.poster;
@@ -47,6 +48,10 @@ for (const project of data.projects.filter((p) => p.portfolioCase)) {
   });
 }
 for (let i = 1; i <= 6; i++) {
-  write('/assets/about/instagram/photo-' + i + '.jpg', 'photo-' + i, 256, 80);
+  const source = '/assets/about/instagram/photo-' + i + '.jpg';
+  write(source, 'photo-' + i, 256, 80);
+  write(source, 'photo-' + i + '-352', 352, 80);
 }
-console.log('Prepared compact Work covers, material thumbnails and profile photos.');
+console.log(
+  profileOnly ? 'Prepared profile previews.' : 'Prepared Work covers, thumbnails and profile photos.'
+);

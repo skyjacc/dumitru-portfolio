@@ -6,6 +6,9 @@
   const ease = (t) => (t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2);
   // GSAP power3.inOut in the reference is a fourth-power curve.
   const easeFlight = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
+  // Continuous velocity across the middle of the phone's travel. Move from
+  // the first frame and come to rest at full scale, without an overshoot.
+  const easePhone = (t) => t * (0.54 + t * (1.92 - 1.46 * t));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const layouts = {
     desktop: [
@@ -135,6 +138,7 @@
     frame = 0;
     lastTime = 0;
     if (animation) {
+      interruptNative();
       animation.resolve(false);
       animation = null;
     }
@@ -146,9 +150,11 @@
     cancelAnimationFrame(frame);
     frame = 0;
     animation = null;
+    current.player?.cancel();
     phase = current.toPhase;
     progress = target = savedProgress;
     paint(current.to);
+    if (phase !== 'phone') releasePhone();
     announce(false);
     current.resolve(true);
     return true;
@@ -281,17 +287,28 @@
       )
     );
     phone.el.dataset.aboutOrientation = landscape ? 'landscape' : 'portrait';
-    // Lay out About at its displayed resolution; the screen cancels this scale.
-    phone.el.style.setProperty('--about-focus-scale', String(scale));
+    // Render the paper at its final CSS width. Only the closed phone ever
+    // needs to shrink. Text and photographs are never magnified on iOS.
+    phone.renderScale = scale;
+    phone.el.toggleAttribute('data-native-size', true);
+    phone.el.style.setProperty('--phone-paper-width', `${phone.width * scale}px`);
     phone.el.style.setProperty('--about-screen-radius', `${phone.width * 0.106 * scale}px`);
     phone.el.style.setProperty('--about-safe-top', `${phone.height * 0.058 * scale}px`);
     if (landscape) {
-      phone.el.style.setProperty('--about-screen-long', `${phone.height * 0.9361}px`);
-      phone.el.style.setProperty('--about-screen-short', `${phone.width * 0.87789}px`);
+      phone.el.style.setProperty('--about-screen-long', `${phone.height * 0.9361 * scale}px`);
+      phone.el.style.setProperty('--about-screen-short', `${phone.width * 0.87789 * scale}px`);
     }
     const x = innerWidth / 2 - geometry.viewportX,
       y = (geometry.headerBottom + geometry.safeBottom) / 2 - geometry.viewportY;
     return poses.map((pose, i) => (i === index ? { x, y, angle: landscape ? 90 : 0, scale } : pose));
+  }
+  function releasePhone() {
+    const phone = items.find((item) => item.name === 'phone');
+    if (!phone?.renderScale) return;
+    phone.renderScale = 0;
+    phone.el.removeAttribute('data-native-size');
+    phone.el.style.removeProperty('--phone-paper-width');
+    paintItem(phone, phone.current);
   }
   function paintPhase() {
     const poses = phase === 'edge' ? edgePoses() : homePoses(phase === 'phone' ? savedProgress : progress);
@@ -303,8 +320,43 @@
       : toPhase === 'phone'
         ? phonePoses(homePoses(savedProgress))
         : homePoses(savedProgress);
+  // Only the phone moves on a Home ⇄ About trip. Give this single transform
+  // to the compositor, including the rotation. Read progress only on an
+  // interruption, resize or diagnostics, never in a foreground polling loop.
+  function sampleNative() {
+    if (!animation?.player) return;
+    const { index, player, from, to } = animation;
+    const progress = player.effect.getComputedTiming().progress ?? 0;
+    items[index].current = mix(from[index], to[index], progress);
+  }
+  function interruptNative() {
+    if (!animation?.player) return;
+    sampleNative();
+    animation.player.cancel();
+    animation.player = null;
+  }
+  function playNative(trip) {
+    const phone = items[trip.index];
+    const transform = (pose) => ({ transform: transformFor(phone, pose) });
+    const player = phone.el.animate([transform(trip.from[trip.index]), transform(trip.to[trip.index])], {
+      // Same polynomial as easePhone. Linear time coordinates give a
+      // continuous curve when a rotation or window resize changes the target.
+      easing: 'cubic-bezier(.333333, .18, .666667, 1)',
+      duration: trip.duration,
+      fill: 'both',
+    });
+    trip.player = player;
+    const complete = () => {
+      if (animation === trip && trip.player === player) settleFlight();
+    };
+    player.finished.then(complete, complete);
+  }
   function retargetFlight() {
     if (!animation) return;
+    if (animation.player) {
+      interruptNative();
+      frame = requestAnimationFrame(tick);
+    }
     const now = performance.now(),
       elapsed = clamp((now - animation.start) / animation.duration, 0, 1);
     // Continue the unused part of the original easing curve. Restarting a fresh
@@ -312,16 +364,38 @@
     animation.easeFrom = lerp(animation.easeFrom || 0, 1, elapsed);
     animation.from = items.map((item) => ({ ...item.current }));
     animation.to = destination(animation.toPhase);
+    // A reflow can also change the home targets of the other cutouts.
+    animation.index = -1;
+    paint(animation.from);
     animation.duration = Math.max(1, animation.duration - (now - animation.start));
     animation.start = now;
   }
+  function transformFor(item, pose) {
+    const scale = pose.scale / (item.renderScale || 1);
+    return `translate(-50%,-50%) translate3d(${(pose.x - item.base.x).toFixed(3)}px,${(pose.y - item.base.y).toFixed(3)}px,0) rotate(${pose.angle.toFixed(3)}deg) scale(${scale.toFixed(5)})`;
+  }
+  function paintItem(item, pose) {
+    item.current = pose;
+    // At rest use a flat, pixel-aligned translation. WebKit can otherwise
+    // retain a low-resolution composited texture after an animated scale.
+    let transform = transformFor(item, pose);
+    if (item.renderScale && pose.scale === item.renderScale && (pose.angle === 0 || pose.angle === 90)) {
+      const snap = (px) => Math.round(px * devicePixelRatio) / devicePixelRatio;
+      const w = item.width * pose.scale,
+        h = item.height * pose.scale;
+      const dx = (pose.angle ? h : w) / 2,
+        dy = (pose.angle ? w : h) / 2;
+      const x = snap(geometry.viewportX + pose.x - dx) - geometry.viewportX - item.base.x + dx - w / 2;
+      const y = snap(geometry.viewportY + pose.y - dy) - geometry.viewportY - item.base.y + dy - h / 2;
+      transform = `translate(${x}px,${y}px) rotate(${pose.angle}deg)`;
+    }
+    if (item.lastTransform === transform) return;
+    item.lastTransform = transform;
+    item.el.style.transform = transform;
+    if (item.label) item.label.style.transform = `rotate(${-pose.angle.toFixed(3)}deg)`;
+  }
   function paint(poses) {
-    items.forEach((item, index) => {
-      const pose = poses[index];
-      item.current = pose;
-      item.el.style.transform = `translate(-50%,-50%) translate3d(${(pose.x - item.base.x).toFixed(3)}px,${(pose.y - item.base.y).toFixed(3)}px,0) rotate(${pose.angle.toFixed(3)}deg) scale(${pose.scale.toFixed(5)})`;
-      if (item.label) item.label.style.transform = `rotate(${-pose.angle.toFixed(3)}deg)`;
-    });
+    items.forEach((item, index) => paintItem(item, poses[index]));
     // The greeting belongs to the same arrangement and clock as the cutouts.
     // Keep its saved pose while the phone/edge flight hides it, so Back cannot
     // jump to a default center or resume an abandoned wheel target.
@@ -329,7 +403,8 @@
       introCurrent = homeIntro(phase === 'home' ? progress : savedProgress);
       intro.style.transform = `translate(-50%,-50%) translate3d(${(introCurrent.x - introBase.x).toFixed(3)}px,${(introCurrent.y - introBase.y).toFixed(3)}px,0)`;
     }
-    root.dataset.composition = String(Math.round(wrap(progress)) % 3);
+    const layout = String(Math.round(wrap(progress)) % 3);
+    if (root.dataset.composition !== layout) root.dataset.composition = layout;
   }
   function measureGeometry() {
     const box = root.getBoundingClientRect(),
@@ -356,6 +431,10 @@
   }
   function measure() {
     if (!root || !field) return;
+    if (animation?.player) {
+      interruptNative();
+      frame = requestAnimationFrame(tick);
+    }
     const previousGeometry = geometry;
     const previous = animation
       ? items.map((item) => ({ pose: { ...item.current }, width: item.width }))
@@ -363,13 +442,13 @@
     measureGeometry();
     // Untransformed layout reads are batched before any render writes.
     const measured = items.map((item) => {
-      const style = getComputedStyle(item.el);
+      const style = getComputedStyle(item.slot);
       return {
         item,
-        width: item.el.offsetWidth,
-        height: item.el.offsetHeight,
-        x: item.el.offsetLeft,
-        y: item.el.offsetTop,
+        width: item.slot === item.el ? item.el.offsetWidth : parseFloat(style.width),
+        height: item.slot === item.el ? item.el.offsetHeight : parseFloat(style.height),
+        x: item.slot === item.el ? item.el.offsetLeft : parseFloat(style.left),
+        y: item.slot === item.el ? item.el.offsetTop : parseFloat(style.top),
         angle: parseFloat(style.getPropertyValue('--angle')) || 0,
       };
     });
@@ -378,6 +457,9 @@
       introSize = { width: intro.offsetWidth, height: intro.offsetHeight };
     }
     for (const m of measured) {
+      // During a return the paper still has its reading width while the
+      // underlying slot responds to orientation or breakpoint changes.
+      if (m.item.renderScale && m.width > 0) m.item.renderScale *= m.item.width / m.width;
       m.item.width = m.width;
       m.item.height = m.height;
       m.item.base = { x: m.x, y: m.y, angle: m.angle, scale: 1 };
@@ -407,15 +489,15 @@
     if (animation) {
       const a = animation,
         t = clamp((time - a.start) / a.duration, 0, 1),
-        startEase = easeFlight(a.easeFrom || 0),
+        startEase = a.ease(a.easeFrom || 0),
         remaining = 1 - startEase;
-      const k = remaining > 0.000001 ? (easeFlight(lerp(a.easeFrom || 0, 1, t)) - startEase) / remaining : t;
-      paint(a.from.map((pose, i) => mix(pose, a.to[i], k)));
+      const k = remaining > 0.000001 ? (a.ease(lerp(a.easeFrom || 0, 1, t)) - startEase) / remaining : t;
+      if (a.index >= 0) {
+        const i = a.index;
+        paintItem(items[i], mix(a.from[i], a.to[i], k));
+      } else paint(a.from.map((pose, i) => mix(pose, a.to[i], k)));
       if (t >= 1) {
-        phase = a.toPhase;
-        animation = null;
-        announce(false);
-        a.resolve(true);
+        settleFlight();
         return;
       }
     } else {
@@ -519,6 +601,7 @@
     intro = root.querySelector('.studio-intro');
     items = [...field.querySelectorAll('.desk-object')].map((el) => ({
       el,
+      slot: el.closest('.desk-phone-slot') || el,
       name: el.dataset.deskObject,
       label: el.querySelector('.desk-label'),
       base: null,
@@ -555,11 +638,19 @@
     });
     observer = new ResizeObserver(queueMeasure);
     observer.observe(field);
-    items.forEach((item) => observer.observe(item.el));
+    items.forEach((item) => observer.observe(item.slot));
     if (intro) observer.observe(intro);
     window.addEventListener('resize', queueMeasure);
     window.addEventListener('portfolio:safearea', () => {
+      const previous = geometry;
       measureGeometry();
+      if (
+        previous &&
+        ['viewportX', 'viewportY', 'headerBottom', 'safeBottom', 'width', 'height'].every(
+          (key) => previous[key] === geometry[key]
+        )
+      )
+        return;
       if (phase === 'phone') paintPhase();
       else if (animation?.toPhase === 'phone') {
         // Navigation can settle while the phone is approaching. Retarget the
@@ -591,6 +682,7 @@
       savedProgress = progress;
       target = progress;
     }
+    sampleNative();
     const from = items.map((item) => ({ ...item.current }));
     const wasPhone = phase === 'phone' || phase === 'zooming-phone' || phase === 'unzooming-phone';
     cancelAnimation();
@@ -608,12 +700,43 @@
       progress = target = savedProgress;
       paint(to);
       phase = toPhase;
+      if (phase !== 'phone') releasePhone();
       return Promise.resolve(true);
     }
+    const phoneTrip = toPhase === 'phone' || wasPhone;
+    const phoneIndex = items.findIndex((item) => item.name === 'phone');
+    const onlyPhone =
+      phoneTrip &&
+      from.every(
+        (pose, i) =>
+          i === phoneIndex ||
+          (pose.x === to[i].x &&
+            pose.y === to[i].y &&
+            pose.angle === to[i].angle &&
+            pose.scale === to[i].scale)
+      );
+    if (phoneTrip) paint(from);
+    if (onlyPhone && toPhase === 'home') {
+      // A fast Back should reverse just the distance already covered.
+      const distance = Math.abs(from[phoneIndex].scale - to[phoneIndex].scale);
+      const full = Math.max(0.01, items[phoneIndex].renderScale - to[phoneIndex].scale);
+      duration = Math.max(70, duration * Math.min(1, Math.sqrt(distance / full)));
+    }
     return new Promise((resolve) => {
-      animation = { from, to, toPhase, resolve, start: performance.now(), duration, easeFrom: 0 };
+      animation = {
+        from,
+        to,
+        toPhase,
+        resolve,
+        start: performance.now(),
+        duration,
+        easeFrom: 0,
+        ease: phoneTrip ? easePhone : easeFlight,
+        index: onlyPhone ? phoneIndex : -1,
+      };
       announce(true);
-      frame = requestAnimationFrame(tick);
+      if (onlyPhone && typeof items[phoneIndex].el.animate === 'function') playNative(animation);
+      else frame = requestAnimationFrame(tick);
     });
   }
   window.portfolioComposition = Object.freeze({
@@ -635,8 +758,9 @@
         target = progress;
       }
     },
-    getState: () =>
-      Object.freeze({
+    getState: () => {
+      sampleNative();
+      return Object.freeze({
         mounted: !!root,
         enabled,
         phase,
@@ -649,6 +773,7 @@
         phoneZoom: phase === 'phone' || phase === 'zooming-phone',
         focusScale: items.find((item) => item.name === 'phone')?.current?.scale ?? 1,
         poses: Object.freeze(items.map((item) => Object.freeze({ name: item.name, ...item.current }))),
-      }),
+      });
+    },
   });
 })();

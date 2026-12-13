@@ -137,12 +137,12 @@ def main():
             page.set_default_timeout(12000)
             return page
 
+        # Exercise the same URLs with scripts on and off in separate foreground
+        # sessions. Background-tab throttling must not affect navigation timing.
+        routes = [key for key in ROUTES if not args.sample or key in {"home", "fkd", "process"}]
         page = create()
-        static = create(False)
         for lang in BOOK:
-            for key in ROUTES:
-                if args.sample and key not in {"home", "fkd", "process"}:
-                    continue
+            for key in routes:
                 target = path_for(lang, key)
                 page.goto(base + target, wait_until="domcontentloaded")
                 verify(page, lang, key)
@@ -173,11 +173,19 @@ def main():
                     ("ro", "process"),
                 }:
                     capture_reader(page, lang, key)
+            print(tag, lang, len(calls), "page checks", flush=True)
+        page.close()
+        static = create(False)
+        for lang in BOOK:
+            for key in routes:
+                target = path_for(lang, key)
                 static.goto(base + target, wait_until="domcontentloaded")
                 verify(static, lang, key, static=True)
                 if key == "fkd" and lang == "ro":
                     snap(static, "noscript")
-            print(tag, lang, len(calls), "page checks", flush=True)
+            print(tag, lang, len(calls), "page checks including static", flush=True)
+        static.close()
+        page = create()
         page.goto(base + "/?intro=off", wait_until="domcontentloaded")
         verify(page, "en", "home")
         page.locator("#work-toggle").click()
@@ -232,6 +240,7 @@ def main():
         page.wait_for_function("""() =>
             document.querySelectorAll('.desk-cutout[data-decoded]').length === 9 &&
             [...document.querySelectorAll('.walker-frame')].every(img => img.naturalWidth > 0)""")
+        page.close()
         browser.close()
     print(tag, len(calls), "page checks,", len(issues), "issues", flush=True)
     for problem in issues[:16]:

@@ -1,4 +1,4 @@
-/* Kernjosh Ed/Od click mechanics: paper squash, elastic release, global ink burst. */
+/* Keep paper feedback on the desk. A navigation press should settle before the next panel. */
 (() => {
   'use strict';
   const reduced = matchMedia('(prefers-reduced-motion:reduce)'),
@@ -33,10 +33,10 @@
           releases.delete(item);
         }
       const desk = button.matches('.desk-object');
-      const animation = node.animate([{ scale: '1' }, { scale: desk ? '.98' : '1.08 .90' }], {
-        duration: 140,
+      const animation = node.animate([{ scale: '1' }, { scale: desk ? '.98' : '.955' }], {
+        duration: desk ? 140 : 85,
         fill: 'forwards',
-        easing: 'cubic-bezier(.55,.055,.675,.19)',
+        easing: 'ease-out',
       });
       pressed.set(event.pointerId, { node, animation, desk });
     },
@@ -51,19 +51,29 @@
     if (reduced.matches) return;
     const x = Number.isFinite(current[0]) ? current[0] : 1,
       y = current[1] ?? x;
+    if (!item.desk) {
+      const animation = item.node.animate([{ scale: String(x) }, { scale: '1' }], {
+        duration: 155,
+        easing: 'cubic-bezier(.16,.76,.32,1)',
+      });
+      const active = { node: item.node, animation };
+      releases.add(active);
+      animation.finished.catch(() => {}).finally(() => releases.delete(active));
+      return;
+    }
     const frames = [];
     for (let i = 0; i <= 12; i++) {
       const p = i / 12,
         ease = 1 - (1 - p) ** 3;
       frames.push({
-        scale: `${x + ((item.desk ? 0.99 : 0.96) - x) * ease} ${y + ((item.desk ? 1.01 : 1.04) - y) * ease}`,
+        scale: `${x + (0.99 - x) * ease} ${y + (1.01 - y) * ease}`,
         offset: (p * 130) / 580,
       });
     }
     for (let i = 1; i <= 45; i++) {
       const p = i / 45,
         ease = elastic(p),
-        amount = item.desk ? 0.01 : 0.04;
+        amount = 0.01;
       frames.push({
         scale: `${1 - amount + amount * ease} ${1 + amount - amount * ease}`,
         offset: (130 + p * 450) / 580,
@@ -83,7 +93,9 @@
         reduced.matches ||
         event.detail === 0 ||
         document.body.dataset.entry === 'loading' ||
-        event.target.closest?.('input,textarea,select,[inert],[data-kuli-shot]')
+        event.target.closest?.(
+          '#portfolio-ui,.desk-phone,#text-view,input,textarea,select,[inert],[data-kuli-shot]'
+        )
       )
         return;
       const burst = document.createElement('img');

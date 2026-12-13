@@ -25,6 +25,11 @@ Thumbs.db
 !/qa/resident/rig/index.html
 !/qa/resident/rig/six-poses.png
 /qa/site-review/*-export/
+/qa/motion-2026-12-13/*-export/
+/qa/motion-2026-12-13/logo/
+/qa/motion-2026-12-13/compare.py
+/qa/motion-2026-12-13/phone_preview.py
+/qa/motion-2026-12-13/REPORT.md
 
 # Generation job metadata is not needed to run or understand the site.
 /authoring/loader-gen/urls.txt

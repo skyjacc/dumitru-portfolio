@@ -134,7 +134,7 @@
     visible = false,
     view = 'profile',
     photo = -1,
-    pending = null;
+    pointerInput = false;
   let panelMotion = null,
     onBack = null,
     profileReturn = null,
@@ -142,29 +142,18 @@
     profileScroll = 0;
   const locale = () => window.portfolioI18n?.locale || 'en';
   const copy = () => words[locale()] || words.en;
-  function stopPending() {
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pending.resolve(false);
-    pending = null;
-  }
-  function settle(duration, callback) {
-    return new Promise((resolve) => {
-      pending = {
-        resolve,
-        timer: setTimeout(
-          () => {
-            pending = null;
-            callback?.();
-            resolve(true);
-          },
-          reduced.matches ? 0 : duration
-        ),
-      };
-    });
-  }
   function loadPhotos() {
     screen.querySelectorAll('img[data-src]').forEach((img) => {
+      // The unlit panel is display:none while the paper moves. Start the
+      // seven small previews on intent, even when the browser defers lazy images.
+      img.loading = 'eager';
+      if (img.closest('[data-photo]')) {
+        // The three-column grid is at most 107 CSS pixels per tile in portrait.
+        // Include padding for the slightly wider tiles on a short landscape phone.
+        img.sizes = '(orientation: landscape) and (max-height: 520px) 118px, min(29vw, 107px)';
+        const base = img.dataset.src.slice(0, -5);
+        img.srcset = `${base}.webp 256w, ${base}-352.webp 352w`;
+      }
       img.src = img.dataset.src;
       delete img.dataset.src;
     });
@@ -206,6 +195,9 @@
     });
     screen.dataset.view = view;
     screen.setAttribute('aria-label', view === 'contact' ? copy().contactLabel : copy().label);
+    syncPhoneNav();
+  }
+  function syncPhoneNav() {
     footer.querySelectorAll('button').forEach((button) => {
       const current =
         view === 'contact' ? button.dataset.phoneNav === 'contact' : button.dataset.phoneNav === 'profile';
@@ -218,7 +210,6 @@
       const motion = panelMotion;
       panelMotion = null;
       motion.animations.forEach((animation) => animation.cancel());
-      motion.resolve(false);
     }
     syncPanels();
   }
@@ -232,22 +223,30 @@
           : previous === 'photo' || previous === 'contact'
             ? profileReturn
             : screen.querySelector('.about-profile-back');
-    (target || profile.querySelector('h1')).focus({ preventScroll: true });
+    // Safari can paint a keyboard outline on a script-focused arrow after
+    // a tap. After touch, focus the screen region, not a random control.
+    const element = pointerInput ? screen : target || profile.querySelector('h1');
+    element.focus({ preventScroll: true });
   }
   function changeView(next, animate = true, focus = true) {
     if (!screen) {
       view = next;
       return Promise.resolve(true);
     }
-    if (view === next) {
-      cancelPanelMotion();
-      return Promise.resolve(true);
-    }
+    if (view === next) return panelMotion?.done || Promise.resolve(true);
     const previous = view,
       outgoing = panels[previous],
       incoming = panels[next];
     if (previous === 'profile') profileScroll = profile.scrollTop;
-    cancelPanelMotion();
+    // One position describes both tabs. If a gesture reverses the slide,
+    // start from its current position instead of the far edge of the screen.
+    let start = previous === 'contact' ? 1 : 0;
+    if (panelMotion) {
+      const motion = panelMotion;
+      const progress = motion.animations[0].effect.getComputedTiming().progress ?? 0;
+      start = motion.start + (motion.end - motion.start) * progress;
+      cancelPanelMotion();
+    }
     view = next;
     screen.dataset.view = view;
     screen.setAttribute('aria-label', view === 'contact' ? copy().contactLabel : copy().label);
@@ -271,42 +270,33 @@
       if (next === 'profile') profile.scrollTop = profileScroll;
       return Promise.resolve(true);
     }
-    const direction = next === 'contact' ? 1 : -1;
-    const options = { duration: 220, easing: 'cubic-bezier(.22,.7,.22,1)', fill: 'both' };
+    const end = next === 'contact' ? 1 : 0;
+    const options = {
+      duration: Math.max(65, (end ? 230 : 190) * Math.sqrt(Math.abs(end - start))),
+      easing: 'cubic-bezier(.22,.7,.22,1)',
+      fill: 'both',
+    };
+    const position = (k) => ({ transform: `translateX(${-14 * k}%)`, opacity: 1 - 0.72 * k });
+    const overlay = (k) => ({ transform: `translateX(${100 * (1 - k)}%)` });
     const animations = [
-      outgoing.animate(
-        [
-          { transform: 'translateX(0)', opacity: 1 },
-          { transform: `translateX(${-direction * 18}%)`, opacity: 0 },
-        ],
-        options
-      ),
-      incoming.animate(
-        [
-          { transform: `translateX(${direction * 100}%)`, opacity: 1 },
-          { transform: 'translateX(0)', opacity: 1 },
-        ],
-        options
-      ),
+      panels.profile.animate([position(start), position(end)], options),
+      contact.animate([overlay(start), overlay(end)], options),
     ];
-    footer.querySelectorAll('button').forEach((button) => {
-      if (button.dataset.phoneNav === (view === 'contact' ? 'contact' : 'profile'))
-        button.setAttribute('aria-current', 'page');
-      else button.removeAttribute('aria-current');
-    });
-    return new Promise((resolve) => {
-      const motion = { animations, resolve };
-      panelMotion = motion;
-      Promise.all(animations.map((animation) => animation.finished))
-        .then(() => {
-          if (panelMotion !== motion) return;
-          panelMotion = null;
-          animations.forEach((animation) => animation.cancel());
-          syncPanels();
-          resolve(true);
-        })
-        .catch(() => {});
-    });
+    syncPhoneNav();
+    const motion = { animations, start, end };
+    panelMotion = motion;
+    motion.done = Promise.all(animations.map((animation) => animation.finished)).then(
+      () => {
+        if (panelMotion !== motion) return false;
+        cancelPanelMotion();
+        return true;
+      },
+      () => {
+        if (panelMotion === motion) cancelPanelMotion();
+        return false;
+      }
+    );
+    return motion.done;
   }
   function showPhoto(index) {
     if (!visible || index < 0 || index > 5) return;
@@ -329,9 +319,10 @@
   function setView(next) {
     if (next !== 'profile' && next !== 'contact') return Promise.resolve(false);
     if (next === 'contact' && view === 'profile')
-      profileReturn = screen?.contains(document.activeElement)
-        ? document.activeElement
-        : footer?.querySelector('.about-nav-contact');
+      profileReturn =
+        screen?.contains(document.activeElement) && document.activeElement !== screen
+          ? document.activeElement
+          : footer?.querySelector('.about-nav-contact');
     if (next === 'contact' && view !== 'contact' && contact) {
       contact.querySelector('.about-contact-content').scrollTop = 0;
       resetCopy();
@@ -349,7 +340,7 @@
     const target = toGrid ? profile.querySelector('h2') : profile.querySelector('h1');
     const top = toGrid ? Math.max(0, target.offsetTop - profile.offsetTop) : 0;
     profile.scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
-    target.focus({ preventScroll: true });
+    (pointerInput ? screen : target).focus({ preventScroll: true });
   }
   function resetCopy() {
     copyVersion++;
@@ -381,12 +372,27 @@
     screen = document.createElement('section');
     screen.className = 'about-phone-screen';
     screen.id = 'studio-about';
+    screen.tabIndex = -1;
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        pointerInput = true;
+      },
+      { capture: true, passive: true }
+    );
+    document.addEventListener(
+      'keydown',
+      () => {
+        pointerInput = false;
+      },
+      true
+    );
     screen.hidden = true;
     screen.inert = true;
     screen.setAttribute('aria-hidden', 'true');
     screen.innerHTML = `<div class="about-phone-pages">
       <div class="about-profile-page"><header class="about-phone-topbar"><button type="button" class="about-profile-back about-icon-button" data-about-label="back">${icon('back')}</button><p class="about-phone-handle">_obllako_ ${profileBadge}</p></header>
-        <div class="about-phone-profile"><div class="about-profile-summary"><header class="about-profile-heading"><img data-src="${assets}avatar.jpg" width="160" height="160" alt="Dumitru" loading="lazy" fetchpriority="low" decoding="async"><div><h1 tabindex="-1">Dumitru</h1><p data-about-copy="tagline"></p></div></header><p class="about-profile-bio" data-about-copy="bio"></p><p class="about-profile-place" data-about-copy="place"></p></div>
+        <div class="about-phone-profile"><div class="about-profile-summary"><header class="about-profile-heading"><img data-src="${assets}avatar.jpg" width="150" height="150" alt="Dumitru" loading="lazy" fetchpriority="low" decoding="async"><div><h1 tabindex="-1">Dumitru</h1><p data-about-copy="tagline"></p></div></header><p class="about-profile-bio" data-about-copy="bio"></p><p class="about-profile-place" data-about-copy="place"></p></div>
           <h2 class="about-photos-heading" tabindex="-1">${icon('grid')}<span data-about-copy="photos"></span><span class="about-photo-total">6</span></h2>
           <ol class="about-photo-grid" role="list">${Array.from({ length: 6 }, (_, i) => `<li><button type="button" data-photo="${i}"><img data-src="/assets/previews/photo-${i + 1}.webp" width="256" height="${i < 3 ? 320 : 256}" alt="" loading="lazy" fetchpriority="low" decoding="async"></button></li>`).join('')}</ol>
           <p class="about-profile-personal" data-about-copy="personal"></p><a class="about-instagram" href="${instagram}" target="_blank" rel="noopener noreferrer"><span data-about-copy="source"></span>${icon('external')}</a></div></div>
@@ -463,49 +469,44 @@
     syncPanels();
     return screen;
   }
+  function prepare(next) {
+    if (next !== 'contact') loadPhotos();
+  }
   function show(options = {}) {
     if (!screen) mount(document.getElementById('studio-home'));
-    stopPending();
-    cancelPanelMotion();
+    if (panelMotion) cancelPanelMotion();
     if (typeof options.onBack === 'function') onBack = options.onBack;
+    view = options.view === 'contact' ? 'contact' : 'profile';
+    prepare(view);
+    photo = -1;
+    profileReturn = footer.querySelector('.about-nav-contact');
+    profileScroll = 0;
+    resetCopy();
+    syncPanels();
     visible = true;
     screen.hidden = false;
     screen.inert = false;
     screen.setAttribute('aria-hidden', 'false');
-    const requested = options.view === 'contact' ? 'contact' : 'profile';
-    photo = -1;
-    profileReturn = footer.querySelector('.about-nav-contact');
-    profileScroll = 0;
-    profile.scrollTop = 0;
-    contact.querySelector('.about-contact-content').scrollTop = 0;
-    resetCopy();
-    changeView(requested, false, false);
-    syncPanels();
-    if (requested === 'profile') loadPhotos();
-    translate();
+    screen.dataset.visible = 'true';
+    screen.toggleAttribute('data-light-up', !!options.animate && !reduced.matches && !document.hidden);
+    if (view === 'profile') profile.scrollTop = 0;
+    else contact.querySelector('.about-contact-content').scrollTop = 0;
     window.dispatchEvent(new CustomEvent('portfolio:phoneview', { detail: { view } }));
-    requestAnimationFrame(() => {
-      if (visible) {
-        screen.dataset.visible = 'true';
-        focusView(null);
-      }
-    });
-    return settle(180);
+    if (!options.initial) focusView(null);
   }
   function hide() {
-    if (!screen) return Promise.resolve(true);
-    stopPending();
-    cancelPanelMotion();
+    if (!screen || !visible) return;
+    if (panelMotion) cancelPanelMotion();
     resetCopy();
     visible = false;
     screen.inert = true;
     screen.setAttribute('aria-hidden', 'true');
     screen.dataset.visible = 'false';
-    return settle(180, () => {
-      screen.hidden = true;
-    });
+    screen.removeAttribute('data-light-up');
+    screen.hidden = true;
   }
   window.portfolioAbout = Object.freeze({
+    prepare,
     mount,
     show,
     hide,

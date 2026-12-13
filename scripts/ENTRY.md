@@ -9,7 +9,7 @@ Run `node scripts/build.cjs` at the repository root. It validates [project metad
 ## Intro
 
 - Each language homepage starts the eye while the studio loads. A native progress element counts eleven deferred scripts and the three clickable desk images. Failed images settle their own slots. The image wait is bounded.
-- [eye.js](intro/eye.js) builds a glyph atlas and a seeded grid on resize. It updates changed cells and uploads their bounding rectangle to a canvas. [gaze.js](intro/gaze.js) integrates velocity in seconds, applies the pupil response independently, and requires a sustained central fixation to trigger the reflex.
+- [eye.js](intro/eye.js) prepares a glyph atlas and a seeded grid in batches on resize. The controller yields after a 12 ms budget check between rows of ink or columns of the grid. A skip, resize or hidden tab can interrupt this work. The previous bitmap stays on screen until the replacement is ready. Subsequent frames update only the rectangle around changed cells. [gaze.js](intro/gaze.js) integrates velocity in seconds, applies the pupil response independently, and requires a sustained central fixation to trigger the reflex.
 - [intro.js](intro/intro.js) owns input and handoff. Normal motion allows 1,750 ms from initialization and a 190 ms exit blink. The visitor can skip immediately. Entry waits for usable controls if resources are still arriving. The desk reveal then runs independently for 410 ms.
 - The explicit `/?intro=eye` preview stays open until dismissed. With reduced motion the preview is static and normal visits bypass the animated intro. Direct project links and `?view=…` also bypass it.
 - Background tabs suspend drawing. Handoff cancels the frame and timers, releases the canvas, removes listeners and removes the loader. No pointer data is stored. The separate [seasonal renderer](../site/loader-scene.js) now lives inside the laptop.
@@ -23,7 +23,7 @@ Run `node scripts/build.cjs` at the repository root. It validates [project metad
 
 The public bridge is `window.portfolioEntry`. It exposes `ready`, `mode`, `pending`, `enterWork()`, `showHome()`, `back()` and `open(key)`. Subscriptions use `portfolio:entryintent`, `portfolio:entrystate` and `portfolio:entrysettled`. A generation token prevents late transitions from overwriting newer ones. The selected scene owns focus. Inactive scenes are inert.
 
-The composition module controls three desk arrangements and preserves its progress through a visit. The outer desk clips overflow so moving focus cannot scroll the entire scene. The Process and phone panels scroll independently. About and Contact share the same enlarged phone. The photo grid uses 256px WebP copies. Opening a photo requests the original JPEG. Escape first returns from a photo or contact view to the profile. Home exits to the desk unless a native control owns that key.
+The composition module controls three desk arrangements and preserves its progress through a visit. The outer desk clips overflow so moving focus cannot scroll the entire scene. The Process and phone panels scroll independently. About and Contact share the same enlarged phone. The photo grid requests 256 or 352 pixel WebP previews on About intent. See the [phone integration notes](../docs/PHONE-SCREEN.md) for scaling and rotation. Opening a photo requests the original JPEG. Escape first returns from a photo or contact view to the profile. Home exits to the desk unless a native control owns that key.
 
 ## Gallery
 

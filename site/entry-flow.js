@@ -80,13 +80,17 @@
         '<span class="desk-label"><span data-entry-copy="' +
         label +
         '"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></span>';
-    return `<${tag}${action}${semantics} class="desk-object desk-${name}" data-desk-object="${name}" style="--reveal-delay:${group * 44}ms">
+    const object = `<${tag}${action}${semantics} class="desk-object desk-${name}" data-desk-object="${name}" style="--reveal-delay:${group * 44}ms">
       <span class="desk-cutout" style="${crop}">
         <img width="1254" height="1254" alt="" draggable="false" decoding="async">
         ${laptop ? '<span class="laptop-screen" aria-hidden="true"></span>' : ''}
       </span>
       ${trigger}${hint}
     </${tag}>`;
+    // Keep an unscaled, responsive slot on the desk while its phone is full size.
+    return phone
+      ? `<div class="desk-phone-slot" style="--paper-ratio:${width}/${height}">${object}</div>`
+      : object;
   };
   root.inert = true;
   root.dataset.paperReveal = 'pending';
@@ -124,7 +128,11 @@
     }
     const focused = section === 'about';
     if (deskLoaded) {
-      if (focused) root.querySelector('.desk-phone .desk-cutout>img').sizes = media.phone.focusSizes;
+      if (focused) {
+        const phone = root.querySelector('.desk-phone .desk-cutout>img');
+        phone.fetchPriority = 'high';
+        phone.sizes = media.phone.focusSizes;
+      }
       return;
     }
     deskLoaded = true;
@@ -230,9 +238,14 @@
   function recordScene(scene) {
     if (sameScene(activeScene, scene)) return;
     rememberScene();
+    const fromPhone = activeScene.section === 'about' && scene.section === 'about';
     activeScene = scene;
     I.syncPage(pageKey(scene));
-    history.pushState({ portfolioDepth: ++historyDepth, portfolioScene: scene }, '', sceneURL(scene));
+    history.pushState(
+      { portfolioDepth: ++historyDepth, portfolioScene: scene, fromPhone },
+      '',
+      sceneURL(scene)
+    );
     trackScene(scene);
   }
   trackScene(initialScene, true);
@@ -246,7 +259,10 @@
   addEventListener('portfolio:materialchange', rememberScene);
   addEventListener('portfolio:phoneview', (event) => {
     selectPhoneView(event.detail?.view);
-    if (mode === 'about' && !pending) recordScene({ section: 'about', phoneView });
+    // A footer tap can reverse a tab change before the header transition
+    // settles. Keep the URL in step with the live panel in that case too.
+    if (mode === 'about' && activeScene.section === 'about' && !returning)
+      recordScene({ section: 'about', phoneView });
   });
   const syncWorkHint = () => {
     overview.querySelector('[data-entry-copy="hint"]').textContent =
@@ -291,7 +307,6 @@
       root.removeAttribute('aria-label');
       root.setAttribute('aria-labelledby', next === 'process' ? 'studio-process-title' : 'studio-title');
     }
-    if (next !== 'about') delete root.dataset.retreat;
     if (studio) delete root.dataset.exit;
     publish('entrystate', { mode });
   };
@@ -325,9 +340,7 @@
     const duration = (ms) => (initial ? 0 : motionDuration(ms));
     if (next !== 'process') window.portfolioProcess.hide();
     if (from === 'about' && !samePhone) {
-      root.dataset.retreat = 'true';
-      await window.portfolioAbout.hide();
-      if (token !== generation) return;
+      window.portfolioAbout.hide();
     }
     if (needsGallery(scene)) {
       if (next === 'detail' && !fromGallery) origin = scene.origin || 'work';
@@ -347,7 +360,7 @@
       gallery.hide();
       if (next === 'home') {
         setMode('home');
-        if (!initial) await composition().restore({ duration: duration(390) });
+        if (!initial) await composition().restore({ duration: duration(from === 'about' ? 350 : 390) });
       } else if (next === 'process') {
         setMode('process');
         const flight = composition().scatter({ duration: fromGallery ? 0 : duration(460) });
@@ -360,13 +373,11 @@
           await window.portfolioAbout.setView(phoneView);
         } else {
           setMode('about');
-          await Promise.all([
-            composition().focusPhone({ duration: duration(510) }),
-            (async () => {
-              if (duration(225)) await pause(225);
-              if (token === generation) return window.portfolioAbout.show({ view: phoneView, onBack: back });
-            })(),
-          ]);
+          const travel = duration(420);
+          window.portfolioAbout.prepare(phoneView);
+          const landed = await composition().focusPhone({ duration: travel });
+          if (!landed || token !== generation) return;
+          window.portfolioAbout.show({ view: phoneView, onBack: back, initial, animate: !!travel });
         }
       }
     }
@@ -413,6 +424,9 @@
   function back() {
     if (!booted || returning) return;
     queuedIntent = null;
+    // The global arrow leaves the phone. Going one browser entry back
+    // from an inner tab would open the tab we just dismissed.
+    if (mode === 'about' && activeScene.section === 'about' && history.state?.fromPhone) return showHome();
     if (pending) {
       ++generation;
       pending = false;
@@ -620,7 +634,12 @@
       event.preventDefault();
       showHome();
     } else if (event.key === 'Escape') {
-      if (mode === 'about' && ['photo', 'contact'].includes(window.portfolioAbout.getState().view)) return;
+      if (
+        mode === 'about' &&
+        !pending &&
+        ['photo', 'contact'].includes(window.portfolioAbout.getState().view)
+      )
+        return;
       if (mode === 'home' && !pending) return;
       event.preventDefault();
       if (!event.repeat) back();

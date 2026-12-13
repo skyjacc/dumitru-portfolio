@@ -140,8 +140,8 @@
         });
       }
     };
-    const startHammer = () => {
-      if (hoveringWork || !canMove()) return;
+    const startHammer = (event) => {
+      if (event.pointerType === 'touch' || hoveringWork || !canMove()) return;
       clearTimeout(returnTimer);
       hoveringWork = true;
       strikeCount = 0;
@@ -162,19 +162,24 @@
       strikeTimer = setTimeout(strike, 350);
     };
     const stopHammer = (instant = false) => {
+      // An entry intent may be followed by several state notifications.
+      // Avoid reading layout or replacing the label on an idle control.
+      if (!hoveringWork && (!instant || !returnTimer)) return;
       hoveringWork = false;
       clearTimeout(strikeTimer);
       clearTimeout(returnTimer);
-      const current = getComputedStyle(hammer).transform;
+      returnTimer = 0;
+      const restoring = !instant && canMove();
+      const current = restoring ? getComputedStyle(hammer).transform : null;
       hammerAnimation?.cancel();
       hammerOffset.style.translate = '0 0';
-      if (!instant && canMove())
+      if (restoring)
         hammerAnimation = hammer.animate([{ transform: current }, { transform: 'rotate(0deg)' }], {
           duration: 350,
           easing: 'cubic-bezier(.22,1,.36,1)',
         });
       cancelLetters();
-      if (!instant && canMove()) {
+      if (restoring) {
         for (const letter of letters)
           letterAnimations.push(
             letter.node.animate(
@@ -192,7 +197,9 @@
           );
         returnTimer = setTimeout(
           () => {
+            returnTimer = 0;
             cancelLetters();
+            letters = [];
             label.textContent = i18n.t('ui.work');
             label.removeAttribute('aria-hidden');
             label.style.width = '';
@@ -200,6 +207,7 @@
           450 + letters.length * 20
         );
       } else {
+        letters = [];
         label.textContent = i18n.t('ui.work');
         label.removeAttribute('aria-hidden');
         label.style.width = '';
@@ -425,8 +433,7 @@
     let backFrame = 0,
       backProgress = 0,
       backTarget = 0,
-      backLast = 0,
-      backFade = null;
+      backLast = 0;
     const paintArrow = () => {
       const progress = inOut(backProgress);
       path.setAttribute(
@@ -454,21 +461,16 @@
       cancelAnimationFrame(backFrame);
       backFrame = 0;
       backProgress = backTarget = 0;
-      backFade?.cancel();
-      backFade = null;
       paintArrow();
     };
-    back.addEventListener('pointerenter', () => targetBack(1));
+    back.addEventListener('pointerenter', (event) => {
+      if (event.pointerType !== 'touch') targetBack(1);
+    });
     back.addEventListener('pointerleave', () => targetBack(0));
     back.addEventListener('click', (event) => {
       event.preventDefault();
       // The entry controller owns cancellation; Back must interrupt an opening flight.
       resetBack();
-      if (!reducedMotion)
-        backFade = back.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 400,
-          easing: 'cubic-bezier(.55,.085,.68,.53)',
-        });
       window.portfolioEntry?.back();
     });
 
@@ -477,7 +479,7 @@
         { en: 'Back', ro: 'Înapoi', ru: 'Назад' }[i18n.locale] || 'Back';
       work.setAttribute('aria-label', i18n.t('ui.work'));
       refreshEyes();
-      if (hoveringWork) stopHammer(true);
+      stopHammer(true);
     };
     const syncState = () => {
       const mode = window.portfolioEntry?.mode || document.body.dataset.entry || 'home';

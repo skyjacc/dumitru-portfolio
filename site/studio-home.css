@@ -181,12 +181,29 @@ body[data-entry='about'] .studio-intro,
 body[data-entry='about'] .desk-label {
   opacity: 0;
 }
-body[data-entry='about'] .desk-object:not(.desk-phone) {
-  opacity: 0.14;
+/* One dimmer keeps the desk still while the phone crosses it. */
+#studio-home::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #080808;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
 }
-body[data-entry='about'] #studio-home[data-retreat='true'] .desk-object:not(.desk-phone) {
-  opacity: 1;
-  transition: opacity 0.6s ease 0.18s;
+body[data-entry='about'] #studio-home::before {
+  opacity: 0.86;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #studio-home::before {
+    transition: opacity 240ms ease-out;
+  }
+}
+.desk-phone[data-native-size] {
+  z-index: 20;
+}
+body[data-entry='home'] .desk-phone[data-native-size] .desk-label {
+  opacity: 0;
 }
 body[data-entry='about'] .desk-phone {
   z-index: 20;
@@ -315,7 +332,7 @@ body:has(.studio-nav) .process-back {
     --y: 15%;
     --angle: 14deg;
   }
-  .desk-phone {
+  .desk-phone-slot {
     --x: 63%;
     --y: 12%;
   }
@@ -466,7 +483,7 @@ body:has(.studio-nav) .process-back {
   #studio-home {
     --desk-top: calc(66px + env(safe-area-inset-top));
   }
-  .desk-phone {
+  .desk-phone-slot {
     --x: 73%;
     --y: 25%;
   }
