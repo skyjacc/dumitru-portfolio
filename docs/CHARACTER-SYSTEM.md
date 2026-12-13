@@ -1,134 +1,107 @@
-# Pencil resident — current local system
+# Resident — current local system (living sketch, 2026-12-02)
 
-Latest user override (2026-11-17): the SVG resident owns **Work and Detail only**. About/Process stop its scheduler, frames, fixtures and input; returning to Work restores its board anchor. The original Loading/Home walker remains unchanged. Older About/Process placement details below describe the preceding implementation.
+The Work/Detail resident was redesigned on 2026-12-02 (direction A, "living sketch"): a light hand-drawn figure with a small expressive face and a red scarf, angle-based animation, 48 actions, a session-only mood, press-to-greet, and physics drag/throw. Older documents ([brief](CHARACTER-BRIEF.ru.md), [appearance](CHARACTER-APPEARANCE.ru.md), [implementation brief](CHARACTER-IMPLEMENTATION-BRIEF.ru.md)) describe the superseded pencil figure; their ownership rules still apply where this file does not override them.
 
-The current checkout preserves the original raster walker in Loading and Home. The articulated resident serves Work and decorative project Detail; it is hidden and stopped on Home, About and Process. The user's latest clarification also removes the public pause button and persisted pause preference. These decisions supersede the corresponding Home-unification and public-control requirements in the preserved [original brief](CHARACTER-IMPLEMENTATION-BRIEF.ru.md). The corrected implementation was published on 2026-11-17 from 0947124; see [DEPLOYMENT.md](../DEPLOYMENT.md) for deployment identity and separate public checks. The latest corrective checks are recorded separately from historical integration results.
+Scope is unchanged: the SVG resident owns **Work and Detail only**. The eye owns the loading screen. The seasonal lake appears inside the laptop on Home. Home keeps the original raster walker (`character-runtime.js`); About/Process stop and hide the resident (scheduler, frames, fixtures, input). There is no public pause button or persisted pause preference.
 
 ## Run and inspect
-
-From the repository root:
 
 ```sh
 python scripts/serve.py
 ```
 
-- Portfolio: `http://127.0.0.1:8943/`.
-- Real-site character viewer: `http://127.0.0.1:8943/__character/`.
-- Direct projects: `/work/*` and `/stories/*` use the existing shell fallback.
+- Portfolio: `http://127.0.0.1:8943/`; developer viewer: `http://127.0.0.1:8943/__character/` (injected by the local server from `qa/resident/viewer.js`, never published). It lists every rig action and scheduler activity, shows mood and flight state, and offers speed, interrupt, pause, reduced motion, joints/contacts and seed.
+- Geometry check (all actions × phases × progress × facing, plus a contact sheet `qa/resident/rig/redesign-sheet.png`): `node qa/resident/rig/redesign-check.cjs`.
+- Scheduler tests (fake clock, 28 cases including mood and motifs): `node qa/resident/life/life.test.cjs`.
+- Real-site smoke (desktop Chromium 1440×900 and WebKit phone 390×844: visibility, wheel zoom out/in, zoom while selected and while dragging (height follows camera zoom within 4 %), pause without frames, press/Escape, arrow walk, Enter, drag → dangle → throw → landing, reduced motion, every project's Detail motif, console errors): `REVIEW_ORIGIN=http://127.0.0.1:8943 node qa/resident/redesign-smoke.cjs`; screenshots and `report.json` go to `qa/resident/redesign/`.
 
-The viewer is injected by the local Python server from `qa/resident/viewer.js`; it is outside `site/`, is not in either ordinary HTML shell and is not part of static Vercel publication. It offers scene/variant selection, speed, interrupt, pause, reduced motion, contact markers, random seed and navigation between actual sections. Availability and safe-space rules remain active: a request for an ineligible scene can return false. The five locomotion-only rig actions are exercised through direct movement or the standalone rig viewer rather than the activity scheduler.
+## Responsibilities
 
-`qa/resident/rig/index.html` is a separate file-openable drawing viewer. It is useful for six-pose comparison and joint/prop inspection without navigation; it cannot certify real card masks or safe placement on the portfolio.
-
-## Responsibilities and ownership
-
-| File | Current responsibility |
+| File | Responsibility |
 | --- | --- |
-| `site/studio-character-rig.js` | One 120×200 articulated SVG skeleton, 32 actions, stable segments, pose rendering, contact/prop metrics and separate body/grip groups. No RAF or timers. |
-| `site/studio-character-life.js` | 27 activities/reactions, one phase clock, finite preparation/performance/finish, weighted choice, history, cooldowns, priorities and effective pause. |
-| `site/studio-companion.js` | SVG position/input owner in Work/Detail: world/DOM anchors, approaches, drag/keyboard motion, masks, furniture and observation/debug API. Stopped and noninteractive on Home/About/Process. |
-| `site/studio-companion.css` | Pencil color/line scaling, narrow stroke hit regions, focus styling, decorative Detail mode and immediate SVG hiding on Home. No public pause control. |
-| `site/character-runtime.js` | Original Home raster controller. It self-activates on Home and suspends elsewhere; its optional `retire()` API is not called by normal entry/navigation. |
-| `site/entry-flow.js` | Actual loader readiness and `portfolio:loaderhandoff`, plus existing Home/Work/About/Process navigation. |
-| `site/index.html`, `site/404.html`, `scripts/adapt-entry-shell.cjs` | Load rig and life before the coordinator in both normal and direct-route shells. |
-| `scripts/serve.py`, `qa/resident/viewer.js` | Local-only developer viewer; no public debug panel. |
+| `site/studio-character-rig.js` | Pure geometry and SVG drawing. 120×200 box, floor y=188. Angle pose model, IK targets resolved to angles, 48 clips, face, scarf, props, fixtures, metrics. `StudioCharacterRig.solvePose(input)` is DOM-free. No timers or RAF. |
+| `site/studio-character-life.js` | One scene clock: finite approach/prepare/perform/finish, weighted choice, cooldowns, history, priorities, soft interrupts, context, project motifs, session mood, `tap()` reaction choice. |
+| `site/studio-companion.js` | Site integration in Work/Detail: world/DOM anchors, safe space, card masks, pointer/keyboard input, dangle pendulum, ballistic throw, landing, press reactions, walk-to-place, blink timers, gaze, observation API. |
+| `site/studio-companion.css` | Line colour/width scaling, scarf/face widths, narrow hit strokes, blink state, focus, forced colours, immediate hiding outside Work/Detail. |
 
-Do not restore the old five whole-body SVG pose groups or let both controllers render/intercept input in the same section. Home belongs to the original walker; the SVG coordinator must yield completely there. The underlying compiled renderer in `site/_next/` remains required; this implementation does not introduce a React/Next build step or replace the native project camera.
+## Appearance
 
-## Appearance and geometry
+- Line `#e9e4d6` (`--resident-pencil`), accent `#e2553a` (`--resident-accent`) used only for the scarf and accent marks (chart line, paint strokes, flower head, notes, flash). Forced colours map both to `CanvasText`.
+- One line-width owner: the companion sets `--resident-line = 1.7 / scale`, so the stroke stays ≈1.7 px on screen; the rig never uses `vector-effect`. Back arm/leg are drawn at 58 % opacity.
+- Irregular oval head, eye dots, brows and a mouth per expression: `neutral, happy, laugh, surprise, focus, think, sleepy, calm, yawn, annoyed, dizzy`. A neutral face follows mood (annoyed / sleepy / happy).
+- "Boiling" line: three deterministic contour variants switch every 125 ms of scene time while frames are already running. Idle without frames stays still.
+- Scarf: a band and two tails trailing backward; wind comes from walking, dangling speed and flight, plus finite flutter during frames. Under a swing the tails follow gravity.
+- Bones: torso 48, upper arm 26, forearm 25, thigh 35, shin 36, neck 7, head radius ≈14. Lengths never change (checked).
 
-The latest visual direction is the original figure on the left of the user's comparison, using `site/hero/walker/frame-1.webp` and the remaining original frames as references. The initial bright beige, straight diagram-like proof is superseded.
+## Pose model
 
-The authored figure has an irregular tilted oval, one bowed torso line, long thin limbs, tiny asymmetrical hand/foot strokes and muted graphite color. Contour curves pass through stable joints. There are no facial features, clothes, filled torso, repeated outlines, glow or random per-frame jitter. Furniture and props use the same restrained line treatment. The original asset provenance remains in `site/hero/walker/SOURCE.txt`.
+A pose is `{root, hip, lean, tilt, la, ra, ll, rl, …}`. Angles: 0 = straight down, positive = toward the facing direction. Arms are relative to the torso, legs are world angles. A limb may instead be an IK target `{x, y, bend}` in box coordinates; `resolve()` turns targets into angles once, so all blending is in angle space and elbows/knees cannot flip. Roots: `ground` (lowest planted point — feet by default, `plant` can name one foot — sits on the floor), `seat` (hip at y=150), `free` (explicit hip; dangling, meditating, sitting on the floor). `air` lifts a grounded pose (jumps).
 
-The external box remains 120×200 with floor at local y=188. Torso, upper arm, forearm, thigh and shin lengths are 50, 28, 27, 36 and 38 local units respectively. IK reaches planted contacts; FK arcs handle bend-side transitions. The rig handles facing reflection internally around x=60, including furniture when created. The coordinator must not add another horizontal flip.
+Phases: `prepare` blends from the actually drawn pose (or runs a clip's own `enter`), `perform` runs the clip, `finish` runs the clip's `exit` or blends the captured pose to neutral. Interrupted finishes always start from the current pose. When the companion switches perform-phase locomotion (walk → idle, lift → land), the rig blends over 170 ms using the caller's `clock` and reports `settling`; the companion keeps finite frames only until it ends.
 
-Fine-pointer tracking adds small independent horizontal/vertical head/neck offsets in idle/look/inspect without moving the torso, hands or board anchor. Screen direction is converted to facing-local coordinates once. When an authored scene starts, residual gaze eases to neutral over 200ms without delaying that scene; contact-sensitive choreography removes any remaining gaze before contact. Developer/external pause freezes the last gaze, including an unfinished release. Hidden/ownership changes, direct manipulation and reduced motion reset it. The finite interpolation stops after settling; pointer exit restores neutral. Camera movement debounces a projected-head refresh for a stationary pointer, without a permanent idle RAF.
+## Actions (48)
 
-Line scaling has one owner. The rig does not use `vector-effect: non-scaling-stroke`; the connected CSS/coordinator may supply inverse-scale stroke width. Do not stack both compensation methods.
-
-## Actions and scenes
-
-The rig has 32 rendered actions. The scheduler exposes 23 activities plus four short reactions; the remaining five rig actions are direct locomotion states.
-
-| Group | IDs and visible behavior |
+| Group | IDs |
 | --- | --- |
-| Direct locomotion | `idle`, `walk`, `turn`, `lift`, `land`: quiet stance, distance-driven steps, preparation to move, immediate carried pose and knee-based landing. |
-| Short reactions | `look`, `wave`, `nod`, `surprise`: bounded head/body response or brief gesture. |
-| Work | `work`, `sketch`, `note`: seated typing/thought/mouse variants, drawing on a desk and short notebook marks. |
-| Rest | `coffee`, `read`, `stretch`, `sit`: cup pickup/sip/putdown, book/notes, stretches and supported seating. |
-| Exercise | `pushups`, `squat`, `balance`: repeated lowering/rising with contacts, squats and one-foot balance. |
-| Play | `game`, `controller`, `sword`, `celebrate`: different computer-game rhythm, gamepad, stance/feint/lunge/recovery and short celebration. |
-| Creative | `pen`, `plane`, `crumple`, `juggle`: pencil movement, folding/throwing a plane, crumpling a sheet and finite airborne objects. |
-| Exploration | `inspect`, `measure`, `peek`, `fetch`, `carryFlower`: lean toward material, ruler, real-edge peek and ANDRA's flower excursion/placement. |
+| Locomotion (companion-driven) | `idle, walk, turn, lift` (dangle), `land, tumble` (sit-down with stars and get-up) |
+| Reactions (in place) | `look, wave, nod, surprise, laugh, shrug, bow, annoyed, dizzy, yawn` |
+| Work | `work` (typing / thinking / mouse), `sketch, note` (11 menu, 12 schematic), `chart` (draws a rising line on an easel board), `photo` (camera + flash) |
+| Rest | `coffee` (table mug pickup, sip, put back), `read` (book / menu / schematic), `stretch` (3), `sit, sleep` (Zzz), `phone, meditate` |
+| Exercise | `pushups` (crouch → plank → reps → stand), `squat, balance` |
+| Play | `game, controller, sword, celebrate, dance` (notes), `kick` (paper ball) |
+| Creative | `pen, plane, crumple, juggle, paint` (easel + palette, red strokes) |
+| Explore | `inspect` (shows the project's prop when held), `measure, peek` (card-edge grip), `fetch, carryFlower` (ANDRA flower story), `fix` (wrench) |
 
-The activities are a fictional character's behavior, not claims about Dumitru's biography. The coordinator does not rewrite About copy or control the phone's About/Contact interface. A navigation click does not imply a successful message submission.
+Footprints for safe-space checks live in `StudioCharacterRig.footprints`; a new clip needs both its rig behaviour and a suitable footprint, plus a `define()` entry in life if it should be scheduled.
 
-Project keys determine motifs: ANDRA can fetch/place a flower; BTB can measure; FKD can hold a small wrench; ORA LENTĂ can inspect a schematic; Bonanza can inspect a menu. Read/note variants 11 and 12 provide menu/schematic drawing. Reordering case cards must not change these associations.
+## Projects
 
-The November 17 motion correction replaces internal work/game/peek/controller pose switches with finite enter/hold/return envelopes. Writing pauses, plane release and flower retrieval received the same continuity treatment. Natural phase changes and interrupted finishes capture the actual authored pose; gaze is added after that capture so it cannot be counted twice. No new animation clock, global joint filter or dependency is introduced.
+`StudioCharacterLife.config.motifs` maps project keys to the Detail reaction, an optional follow-up and the prop shown by `inspect`:
 
-Coffee exposes transformed `grip`, `sipRim`, `cupBottom`, `sipContact` and `tableTop` points through `rig.metrics().coffee`. The rim meets the face during the sip; the bottom reaches the table before the hand releases. Pushups expose `supportStage`: profile/crouch/palms/weight transfer, sequential lifted steps, plank, then a separate gather-and-rise exit. Planted contacts keep both coordinates; airborne toes leave the contact set. Full-cycle, mirrored and interruption evidence is in the current motion-correction report below.
+| key | Detail | held |
+| --- | --- | --- |
+| andra | inspect → fetch → carryFlower | flower |
+| btb | measure | ruler |
+| fkd | fix | wrench |
+| ora | read (variant 12, schematic) | schematic |
+| bonanza | read (variant 11, menu) | menu |
+| szgraph | chart | chart |
+| any other key | inspect → note | — |
 
-## Clock, tokens and interruption
+Adding a case needs no code; add a line only for a special motif. Material changes trigger a short look/note. Activities are a fictional character's behaviour, not biography.
 
-The scheduler supplies phase-local `progress` (0–1), `elapsed` (milliseconds), variant, repeat count, scene ID and unique token. Re-rendering the rig at the same inputs does not advance a phase. `portfolio:boardframe` updates the position against the camera already drawn; it does not tick animation time a second time.
+## Mood (session only)
 
-The SVG coordinator has finite motion frames only for actual approach and drag/landing. Home movement/jump remains in the original raster controller. Quiet scheduler rest uses a bounded timer, not an idle redraw loop; on Home the SVG scheduler is stopped entirely. Hidden/reduced/input-busy state is reconciled before any continuation.
+`life.getMood()` returns `{joy, irritation, energy}` in 0–1, computed lazily from timestamps (no timers) and never stored. Joy and irritation relax to baseline with a 40 s half-life; energy falls with visitor inactivity (to ≈0.15 after 4 min) and recovers on any interaction.
 
-`portfolio:entrysettled` reconciles DOM scene completion after entry clears its pending flag. Hidden native camera flights do not block Home/About/Process: `runtime.moving` is relevant only to Work/Detail. In Detail, changing actual front-card geometry triggers a bounded settle check so paused/reduced characters are repositioned safely as well.
+- Press: joy +0.12 and a mood-chosen reaction (wave/nod/surprise/laugh; laugh/wave/bow when happy; shrug/annoyed when irritated; surprise/yawn after a long idle). Four presses within 2.5 s → irritation +0.42 and `annoyed`.
+- Hover: look/wave, or `shrug` while irritated.
+- Carry: joy up a little. Throw: gentle → joy up; impact above 900 (scale-normalised px/s) → irritation up.
+- Weights: high joy doubles play/dance; irritation favours rest; low energy strongly favours rest and `sleep`, high energy suppresses sleep.
+- Frames carry `mood`; the rig uses it for the neutral face and dangling expression.
 
-Each approach is abortable. Context changes invalidate old targets; a late callback cannot adopt a previous project's pose or clean a newer scene's furniture. The unique token takes precedence over the textual action ID. Priority is direct manipulation, immediate reaction, active context, then autonomous activity. Lower-priority requests are rejected before cancelling higher-priority work.
+## Interaction
 
-Normal soft interruption finishes a safe movement within the configured limit; drag or navigation invalidation takes effect immediately. A short finish starts from the most recent rendered pose. Material changes use one latest-only response rather than a queue of complete scenes.
+- **Press** (click, tap, Enter/Space on the focused figure) plays the reaction and toggles selection (`aria-pressed`). While selected, a press on free board space makes him **walk** there (single-pointer alternative to dragging); a press on a control or card cancels selection; Escape restores the selection origin.
+- **Drag** (only the narrow body/head hit strokes; pointer capture): after 4 px he dangles from the grabbed point. A damped pendulum (g = 3600·scale px/s², length 82·scale) is driven by horizontal pointer acceleration; legs kick, scarf flies. **Release**: velocity from the last 90 ms → a ballistic arc (same gravity) to the nearest free spot about 30 local units below the release point, `land` for soft impacts, `tumble` (≈1.9 s, stars) for hard ones. Grabbing him mid-flight catches him. Pointer cancel, lost capture, blur or section change restore/settle without physics.
+- **Keyboard**: Tab reaches the figure in Work; arrows walk a short step (Shift: longer); Enter/Space press; Escape cancels. Moves and landings are announced in the existing live region; the accessible name is localised (EN/RO/RU) and describes press, drag/throw and arrows.
+- **Gaze**: on fine pointers the head and pupils follow the cursor in idle-like poses (also while selected); it eases out when a scene starts and never during contact-sensitive scenes.
+- **Blink**: two bounded timers (2.6–6.4 s apart, 140 ms closed) toggle `data-blinking`; no CSS animation loop. Stopped when hidden, outside Work/Detail and under reduced motion.
+- **Detail**: decorative only (no focus, no pointer interception); it reacts to the project and materials.
+- **Reduced motion**: static stance; presses show one still reaction pose; drag moves without pendulum and release places immediately with no flight; no boil, scarf flutter or blink.
 
-## Coordinates and real masks
+## Coordinates, masks, furniture
 
-| Context | Position owner |
-| --- | --- |
-| Work | Saved world position/size projected through `portfolioWorkGeometry()` and the native rendered camera. Pan/zoom alone does not rewrite the world position or clamp it to the viewport. |
-| Detail | Selected material's current `front` rectangle and a safe side/height anchor. Decorative only: no tab focus or pointer interception. |
-| Home | Original raster controller and original Home controls; no SVG placement, scheduler activity or input interception. |
-| About / Process | No resident placement or animation. Scheduler, fixtures and SVG input are stopped/hidden. |
-| Viewport peek | Explicit viewport-edge anchor; it is not an accidentally fixed Work character. |
+Unchanged contracts: Work position is saved in world units and projected through `portfolioWorkGeometry()`. In Work the size is a world size too: `render()` always uses `worldScale()` (camera `unitScale` × a fixed ratio), so wheel/pinch zoom rescales him like the cards in every state — idle, scenes near cards (project and viewport-edge anchors), press reactions and selection, walking, dragging (the grabbed point stays under the pointer) and flight (simulated in the start camera and re-projected each frame). Smaller fallback scales are Detail-only; Detail anchors to the front card; peek/fetch mask the body against the measured card while the gripping hand stays in front; safe-space selection uses action footprints and protected rectangles, with `no-safe-space` instead of covering controls. Fixtures (`desk, sketch, seat, coffee, flower, chart, paint`) live in the separate noninteractive `#companion-fixtures` host at the scene anchor and stay in place while the figure is carried. Coffee/flower/chart/paint fixtures may remain through quiet reactions; the next unrelated activity or teardown cleans them up, owner-token aware.
 
-The coordinator chooses space using activity footprints and actual protected rectangles in Work/Detail. It can choose a compact activity or mark `no-safe-space` instead of covering controls. Historical About/Process placement branches are not eligible scene owners.
+## API
 
-Native cards share a canvas, so z-index alone cannot place a DOM body behind them. The coordinator masks the rig body against the measured card contour in local coordinates; the separate holding-hand group remains in front. Facing, camera movement and resize are included in this conversion. Viewport-edge and card-edge peek share the rig; the coordinator supplies the actual edge and clipping geometry.
+`portfolioCompanion`: `getState` (adds `mood` and `flight` to the earlier fields), `refresh, play, pause, setExternalPause, setDebug, setReduced, seed, stop, destroy`. `StudioCharacterLife.create(adapter)` adds `tap()` and `getMood()`; `StudioCharacterLife.config.mood` holds the tuning values. `StudioCharacterRig` exposes `width, height, floor, actions, footprints, lengths, solvePose, create`.
 
-ANDRA fetch also has a real excursion owned by the coordinator: move behind the edge, reach, return holding the flower, then hand ownership to `carryFlower`. `traveling:true` plus travelled local distance lets the rig use walking legs during this displacement. The rig itself never changes the camera or opens a project.
+## December 13 checks
 
-## Furniture and held objects
+The static Work board exposes `window.portfolioWorkGeometry()`. The resident modules load on demand using that geometry. The pose test covers 2,016 poses across 48 actions. The scheduler passed 28 checks. The browser suite passed 52 checks. The separate [touch regression](../qa/site-review/interactions.py) also exercises two-finger zoom and reset on an emulated phone.
 
-`#companion-fixtures` is a separate noninteractive anchored host from the figure button. A chair/table/laptop stays at its scene anchor when the user grabs the character. `rig.metrics().handProp` reports the actual wrist-held object; scheduler metadata alone is not a pickup event.
+## December 2 baseline
 
-Ordinary coffee/sword/flower scenes determine their own pickup and release phases. `held` is an explicit override for interrupted carrying or a thematic prop, not a value to force through every phase. Lift/land leave furniture geometry unchanged. The mug returns to its handle position before release; the flower's stem reaches the support before the hand lets go.
-
-Completed coffee/flower fixtures can remain during quiet idle/look/nod/wave. The next unrelated activity or context teardown replaces/cleans them; the system keeps one bounded fixture group rather than accumulating objects. Fetch-to-carry uses `release({reason:'handoff', nextScene:'carryFlower'})` to preserve the acquired flower. Cleanup is token-aware and idempotent.
-
-## Loading handoff and input
-
-Loading retains the original five frames, original bubble and existing readiness/failure behavior. Entry starts `portfolioCharacter` as before; its section listener and body-state observer keep the original walker active only on Home. `portfolio:loaderhandoff` marks the SVG coordinator ready without calling `retire()` or copying the raster's position. The SVG remains stopped/hidden on Home, initializes its own section placement elsewhere and yields again on Back. Its Work position is never derived from the loader's CSS `walkerX`.
-
-The SVG resident supports pointer capture and grab offset, click-to-place, focused arrow movement, Shift for larger movement and Escape cancellation in eligible sections. Home A/D or left/right motion and W/Space/up jump belong only to the original controller; the SVG does not install a competing Home movement path. Menus, text fields and navigation keep their own keyboard behavior. Direct-detail interaction remains disabled.
-
-Only transparent strokes around the SVG head/body opt into pointer input; furniture and the empty rectangular SVG area do not form an invisible panel. The SVG has no public Drag-me, Click-me or above-head movement instructions. Its localized accessible labels, live movement/cancellation announcements and focus styling remain. The original Home controls/hints remain unchanged.
-
-There is no visible public pause button and no persisted character-pause preference. The session-only developer `pause()` API remains available, along with external pause, hidden-document, drag and input-busy causes. Clearing one cause does not clear the others. Reduced motion keeps a static stance/necessary short response and does not resume an ordinary animation loop after a pause. Visibility return uses the latest context without replaying a backlog.
-
-## Tuning and observation
-
-`StudioCharacterLife.config` contains `timeScale`, `fps`, scene duration/prepare/finish ranges, weights, cooldowns, repeat ranges, rest/retry delays, history size, recent-history penalties, rest-after-exercise weighting, response probabilities and the soft-interruption limit. Current defaults target 30 pose frames per second with distinct quiet rests. `timeScale` multiplies durations; values below 1 speed up a debug session. The viewer's displayed speed applies its reciprocal.
-
-`StudioCharacterLife.activities` contains section/group/space/prop metadata. Add a scene's real rig behavior and suitable footprint as well as its scheduler entry. A name in this object is not an implemented animation.
-
-`portfolioCompanion` exposes `getState`, `refresh`, `play`, `pause`, `setExternalPause`, `setDebug`, `setReduced`, `seed`, `stop` and `destroy`. `play` still respects eligible context, pause and safe-space checks. `seed` makes random choices reproducible for QA. `getState` includes current mode/action, saved world position, anchor, fixture owner, held object, hidden reason, legacy retirement, input/frame flags, rig joints/contacts and scheduler phase/token/pause/timer state. This API observes the local implementation, not a remote published build.
-
-## Evidence and remaining review
-
-- [Rig review](../qa/resident/rig/README.md): six poses beside the original at real interface scale, all-action silhouettes, fixed segments, contacts, wrist props, ownership interruption and deterministic frames.
-- [Scheduler review](../qa/resident/life/README.md): deterministic clock, weighted availability, independent pause causes, stale approach protection, reduced motion and flower-story lifecycle.
-- [Integration review](../qa/resident/integration/README.md): latest Home-preservation/no-public-pause checks and separately labeled historical retirement/shared-owner checks under `connected/` and `scenes/`.
-- [Motion correction](../qa/resident/motion-correction/README.md): reproduced baseline discontinuities, current finite-time/contact/gaze checks, normal-size complete playback and remaining visual-review limits.
-
-Whole-site QA is still being completed. Do not substitute isolated passing counts, historical `qa/board-follow/` or legacy `qa/full-character/` for a fresh navigation/input/mask review. Chromium/WebKit emulation is not physical-device testing. Current assertions and any unresolved observations belong in the integration report; publication status belongs in DEPLOYMENT.md.
+Verified on 2026-12-02 on the shared checkout with SZGraph in the gallery (port 8943): rig check 48 actions / 2016 poses with 0 failures, scheduler 28/28, real-site smoke 52/52 including the zoom checks (`qa/resident/redesign/report.json`). Zoom checks run on desktop only (mouse wheel); phone pinch was not automated. Emulated WebKit is not a physical phone check.

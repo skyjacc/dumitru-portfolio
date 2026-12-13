@@ -1,8 +1,21 @@
-# Опубликованная версия
+# Выпуск портфолио
+
+Основной адрес [kisho.work](https://kisho.work/). Ветка [codex/portfolio-review](https://github.com/skyjacc/dumitru-portfolio/tree/codex/portfolio-review). Проект Vercel `dumitru-spatial-portfolio`.
+
+## Порядок публикации с 13 декабря 2026 года
+
+1. Запусти `node scripts/build.cjs` в корне и пройди [проверки](docs/HANDOFF.md).
+2. Подготовь отдельную папку командой `python scripts/release-manifest.py qa/site-review/rc-manifest.json --export qa/site-review/rc-export`. Для каждого выпуска выбирай новое имя каталога. Список файлов ограничен правилами [site/.vercelignore](site/.vercelignore).
+3. Проверь папку как статический сайт. Зафиксируй исходники и собранные файлы в Git. Проверь, соответствует ли выпуск на Vercel отправленному коммиту. При отдельной публикации передавай только файлы из экспорта с `vercel.json` в корне.
+4. После готовности сверь идентификатор выпуска, файлы и прямые ссылки на основном домене. Проверь [обычный вход](https://kisho.work/), [просмотр глаза](https://kisho.work/?intro=eye), [все работы](https://kisho.work/?view=work) и [проект](https://kisho.work/work/fkd).
+
+Предыдущий подтверждённый выпуск на 27 ноября — `dpl_4GK1eFWVHUoFkpr8BcUGkhpa1ESx` для `5adb817`. Старые отчёты ниже относятся к более ранним версиям сайта.
+
+# Архив публикаций за ноябрь 2026 года
 
 Дата: **20 ноября 2026** (Europe/Moscow).
 
-## Текущий релиз: три исправления после обзора
+## Три исправления после ноябрьского обзора
 
 - Публичный сайт: **https://dumitru-spatial-portfolio.vercel.app/**
 - Неизменяемая сборка: https://dumitru-spatial-portfolio-f7yhek1xz.vercel.app/

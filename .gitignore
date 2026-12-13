@@ -19,10 +19,19 @@ Thumbs.db
 !/qa/**/*.py
 !/qa/**/*.md
 !/qa/board-follow/manifest.json
+!/qa/loader-scene/preview.html
+!/qa/loader-scene/curtain.css
+!/qa/loader-scene/check.py
 !/qa/resident/rig/index.html
 !/qa/resident/rig/six-poses.png
+/qa/site-review/*-export/
 
 # Generation job metadata is not needed to run or understand the site.
+/authoring/loader-gen/urls.txt
+/authoring/loader-gen/*.png
+/authoring/loader-gen/*.jpg
+/authoring/szgraph/raw/
+/authoring/szgraph/sheet.jpg
 /scripts/desk-generation.json
 /scripts/desk-quality-v2.json
 /scripts/workbench-generation.json

@@ -1,20 +1,13 @@
 # Project catalogue
 
-`projects.json` is the checked-in source for the five case studies. It replaces the former dependency on a sibling `portfolio-lab/projects.js`. Clone into any directory name; the adapters validate repository landmarks rather than its basename.
+[projects.json](projects.json) holds six public cases. Each active case requires a unique lowercase slug, a title, an HTTPS destination and an ordered list of materials. The build reads the first image as the cover. Legacy position and cover fields are retained for the archived renderer.
 
-To edit an existing case, change its record here. Asset paths are relative to `site/`, must stay inside it, and must exist. A case needs a unique lowercase `id`, title, description, URL, cover and ordered materials. `home`, `despre` and `process` are reserved. Add new assets under `site/assets/projects/<id>/`; update translated copy in `scripts/make-i18n-data.py` as needed. The Work ring grows without moving existing pins.
+1. Place the WebP images, MP4 clips and WebP posters in `site/assets/projects/<id>/`. Use paths relative to `site/` in [projects.json](projects.json). Every material needs a unique ID and a type of `image` or `video`.
+2. Record the displayed width and height in [project-media-frames.json](../scripts/project-media-frames.json). Each key includes the leading slash. Remove unused keys.
+3. Edit the EN, RO and RU project labels and descriptions in [make-i18n-data.py](../scripts/make-i18n-data.py). Keep one label per material, in the same order as the catalogue.
+4. Run `node scripts/build.cjs --media` from the root with Node, Python and FFmpeg available. For text-only changes run `node scripts/build.cjs`. Inspect the generated site and review the diff before publishing.
+5. Check every material in both screen orientations, keyboard navigation, Back, full-size view, external destination and languages. If the number of cases or slides changes, update the board spacing, test fixtures and QA counts.
 
-Run from the repository root with Node.js and Python 3 available. Media dimension/previews require Pillow and opencv-python (`python -m pip install Pillow opencv-python`). Serving the existing site requires only Python; no npm install/build is needed.
+The build validates the assets, writes the compact catalogue and dictionaries, then embeds the case metadata in the entry shell. Work fetches small covers and requests full-sized sources on demand. Reference video, private capture URLs, raw art and QA recordings are kept outside the public directory.
 
-```sh
-node scripts/adapt-data.cjs --about-only
-node scripts/adapt-work-composition.cjs --check
-node scripts/adapt-landscape-fit.cjs --check
-python scripts/serve.py
-```
-
-`--about-only` is the historical name for the non-destructive catalogue refresh: it updates data/dimensions and preserves existing captures. For new/changed mobile capture assets, run `node scripts/adapt-data.cjs` without that flag. It regenerates capture wrappers/JPEG previews. Review the resulting diff and all new material dimensions.
-
-The data adapter patches only bounded catalogue/dimension modules, then reapplies translations, Work composition and landscape fitting. It does not restore a clean native bundle or rewrite navigation/media behavior. If replacing a native renderer bundle, follow the full adapter order in `scripts/ENTRY.md` instead.
-
-Verify case opening, every material, return camera, locale and View site on desktop and mobile before publication. `site/portfolio-data.json` and the patched native module are generated outputs and must be committed with the source record. Only `site/` is deployed.
+The optional capture utility in `szgraph/` uses Playwright. The season preparation script in `loader-gen/` uses local PNG sources, Pillow and NumPy. Neither is required to build the portfolio with the committed media.

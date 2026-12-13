@@ -1,4 +1,4 @@
-/* One articulated drawing; only its narrow body/head strokes receive input. */
+/* Living-sketch resident: one articulated drawing; only its narrow body/head strokes receive input. */
 #work-companion,
 #companion-fixtures {
   position: fixed;
@@ -11,23 +11,44 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #858b91;
-  --resident-pencil: #858b91;
-  --resident-line: 1.2;
+  color: #e9e4d6;
+  --resident-pencil: #e9e4d6;
+  --resident-accent: #e2553a;
+  --resident-line: 1.9;
   transform-origin: 0 0;
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
   contain: layout style;
 }
-#work-companion { z-index: 36; opacity: 0; visibility: hidden; touch-action: none; }
-#companion-fixtures { z-index: 35; opacity: 0; visibility: hidden; }
-#companion-fixtures[data-visible=true] { opacity: 1; visibility: visible; }
-#work-companion[data-visible=true] { opacity: 1; visibility: visible; }
+#work-companion {
+  z-index: 36;
+  opacity: 0;
+  visibility: hidden;
+  touch-action: none;
+}
+#companion-fixtures {
+  z-index: 35;
+  opacity: 0;
+  visibility: hidden;
+}
+#companion-fixtures[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+#work-companion[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+}
 /* The SVG and its props belong only to Work, including opened projects. */
-body:not([data-entry=work]):not([data-entry=detail]) #work-companion,
-body:not([data-entry=work]):not([data-entry=detail]) #companion-fixtures { display: none; }
-#work-companion[hidden], #companion-fixtures[hidden] { display: none; }
+body:not([data-entry='work']):not([data-entry='detail']) #work-companion,
+body:not([data-entry='work']):not([data-entry='detail']) #companion-fixtures {
+  display: none;
+}
+#work-companion[hidden],
+#companion-fixtures[hidden] {
+  display: none;
+}
 #work-companion .resident-svg,
 #companion-fixtures .resident-svg {
   display: block;
@@ -38,19 +59,50 @@ body:not([data-entry=work]):not([data-entry=detail]) #companion-fixtures { displ
   pointer-events: none;
 }
 #work-companion .resident-svg path:not(.resident-hit),
-#companion-fixtures .resident-svg path { stroke-width: var(--resident-line); }
-#work-companion .resident-hit { pointer-events: none !important; touch-action: auto !important; }
-#work-companion[data-interactive=true][data-visible=true] .resident-hit {
+#companion-fixtures .resident-svg path {
+  stroke-width: var(--resident-line);
+}
+#work-companion .resident-scarf {
+  stroke-width: calc(var(--resident-line) * 1.7);
+}
+#work-companion .resident-scarf-band {
+  stroke-width: calc(var(--resident-line) * 2.1);
+}
+#work-companion .resident-face path {
+  stroke-width: calc(var(--resident-line) * 0.78);
+}
+#work-companion .resident-particles path,
+#work-companion .resident-prop-accent {
+  stroke-width: calc(var(--resident-line) * 0.85);
+}
+/* Blinks are toggled by two short bounded timers in studio-companion.js. */
+#work-companion .resident-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#work-companion[data-blinking='true'] .resident-svg[data-blink='true'] .resident-eyes {
+  transform: scaleY(0.12);
+}
+#work-companion .resident-hit {
+  pointer-events: none !important;
+  touch-action: auto !important;
+}
+#work-companion[data-interactive='true'][data-visible='true'] .resident-hit {
   pointer-events: stroke !important;
   /* Two-dimensional manipulation belongs only to these narrow hit strokes. */
   touch-action: none !important;
   cursor: grab;
 }
-#work-companion[data-action=dragging] .resident-hit,
-#work-companion[data-action=lift] .resident-hit,
-#work-companion[data-dragging=true] .resident-hit { cursor: grabbing; }
-#work-companion[data-mode=detail] .resident-hit { pointer-events: none !important; touch-action: auto !important; }
-#work-companion[data-interactive=true]:focus-visible {
+#work-companion[data-action='tumble'] .resident-hit,
+#work-companion[data-action='lift'] .resident-hit,
+#work-companion[data-dragging='true'] .resident-hit {
+  cursor: grabbing;
+}
+#work-companion[data-mode='detail'] .resident-hit {
+  pointer-events: none !important;
+  touch-action: auto !important;
+}
+#work-companion[data-interactive='true']:focus-visible {
   outline: 2px dashed #d8d6cc;
   outline-offset: 5px;
   border-radius: 12px;
@@ -69,11 +121,31 @@ body:not([data-entry=work]):not([data-entry=detail]) #companion-fixtures { displ
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  #work-companion { transition: opacity .18s ease, visibility .18s; }
+  #work-companion {
+    transition:
+      opacity 0.18s ease,
+      visibility 0.18s;
+  }
 }
 /* Content clearance is immediate: a fading figure must not cross phone text. */
-#work-companion[data-blocked=true],
-#companion-fixtures[data-blocked=true] { visibility: hidden; opacity: 0; transition: none; }
+#work-companion[data-blocked='true'],
+#companion-fixtures[data-blocked='true'] {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
 @media (forced-colors: active) {
-  #work-companion:focus-visible { outline-color: Highlight; }
+  #work-companion,
+  #companion-fixtures {
+    --resident-pencil: CanvasText;
+    --resident-accent: CanvasText;
+  }
+  #work-companion:focus-visible {
+    outline-color: Highlight;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #work-companion[data-blinking='true'] .resident-svg[data-blink='true'] .resident-eyes {
+    transform: none;
+  }
 }

@@ -1,58 +1,147 @@
-/** Install the authored boot/Home layer without changing the native engine. */
-const fs=require('node:fs'),path=require('node:path');
-const site=path.resolve(__dirname,'../site');
-const recoveryProjects=JSON.parse(fs.readFileSync(path.join(site,'portfolio-data.json'),'utf8')).projects.filter(p=>p.portfolioCase&&/^https:\/\//.test(p.externalUrl)).map(p=>({name:p.name,url:p.externalUrl}));
-const recoveryScript='<script id="entry-recovery-bootstrap">'+fs.readFileSync(path.join(__dirname,'entry-recovery.js'),'utf8').replace('__ENTRY_PROJECTS__',JSON.stringify(recoveryProjects)).replace(/<\/script/gi,'<\\/script')+'</script>';
-const decodeCSS='<style id="entry-image-readiness">.desk-cutout[data-decoded=pending]>img{visibility:hidden!important}.desk-cutout[data-decoded=pending]>.paper-fold{display:none!important}.desk-laptop .desk-cutout[data-decoded=pending]{border:0;min-height:0;background-image:url("/hero/desk/v2/responsive/laptop-preview.webp");background-size:var(--paper-width) var(--paper-height);background-position:var(--paper-bg-x) var(--paper-bg-y);background-repeat:no-repeat}</style>';
-const recoveryCSS=`<style id="entry-recovery-style">html[data-entry-recovery] body{overflow:auto!important}html[data-entry-recovery] body>:not(#entry-recovery):not(script){display:none!important}#entry-recovery{box-sizing:border-box;min-height:100svh;padding:max(28px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom));background:#080808;color:#f0eee7;font:1rem/1.6 system-ui,sans-serif;display:flex;flex-direction:column;justify-content:center;gap:1rem;max-width:48rem;margin:auto}#entry-recovery h1{font:500 clamp(1.5rem,5vw,2.5rem)/1.15 system-ui;margin:0}#entry-recovery p{color:#bbb;margin:0}#entry-recovery div,#entry-recovery nav{display:flex;flex-wrap:wrap;gap:12px}#entry-recovery nav{margin-top:1rem}#entry-recovery a,#entry-recovery button{font:inherit;color:inherit;border:1px solid #666;border-radius:24px;padding:10px 18px;background:#171717;text-decoration:none;cursor:pointer}#entry-recovery :focus-visible{outline:2px solid #fff;outline-offset:4px}</style>`;
-// Reuse the authored responsive rules so preload and <img> select one URL.
-const entrySource=fs.readFileSync(path.join(site,'entry-flow.js'),'utf8');
-const sizesStart=entrySource.indexOf(' const deskCrops='),sizesEnd=entrySource.indexOf(' const deskObject=');
-if(sizesStart<0||sizesEnd<=sizesStart)throw Error('Responsive desk definitions missing');
-const criticalImage=Function(entrySource.slice(sizesStart,sizesEnd)+';return {sizes:deskSizes("laptop"),srcset:deskSrcset("laptop")}')();
-const deskPreload=`<script id="desk-critical-preload">if(!/^\\/(work|stories)\\//.test(location.pathname)){const l=document.createElement('link');l.rel='preload';l.as='image';l.type='image/webp';l.imageSrcset=${JSON.stringify(criticalImage.srcset)};l.imageSizes=${JSON.stringify(criticalImage.sizes)};l.href='/hero/desk/v2/laptop.webp';l.fetchPriority='high';document.head.append(l)}</script>`;
+/** Compose the two static Vercel entry points from the same catalogue and assets. */
+const fs = require('node:fs');
+const path = require('node:path');
+const site = path.resolve(__dirname, '../site');
+const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
+const { en, ro, ru } = JSON.parse(read('locales.json'));
+const catalogue = JSON.parse(read('portfolio-data.json'));
+const projects = catalogue.projects.filter((project) => project.portfolioCase);
+const escape = (text) =>
+  String(text).replace(
+    /[&<>"']/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
+  );
+const inScript = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
+const keys = new Set();
+const entries = projects.map(({ key, name, images, externalUrl }) => {
+  if (!/^[a-z0-9-]+$/.test(key) || keys.has(key) || new URL(externalUrl).protocol !== 'https:')
+    throw Error('Check project key and URL: ' + key);
+  keys.add(key);
+  for (const locale of [en, ro, ru])
+    if (locale['project.' + key]?.materialLabels?.length !== images.length)
+      throw Error('Missing translation: ' + key);
+  const sizes = images.map((src) => {
+    if (!src.startsWith('/assets/') || src.includes('..') || !fs.existsSync(path.join(site, src)))
+      throw Error('Missing material: ' + src);
+    if (!catalogue.dimensions[src]) throw Error('Missing frame: ' + src);
+    return catalogue.dimensions[src];
+  });
+  const posters = images.map(
+    (src) => catalogue.videoPosters.find((item) => item.video === src)?.poster || null
+  );
+  return { key, name, images, url: externalUrl, sizes, posters };
+});
+const { media } = require('./desk-media.cjs');
+const bootstrap = fs
+  .readFileSync(path.join(__dirname, 'entry-recovery.js'), 'utf8')
+  .replace('__ENTRY_PROJECTS__', () => inScript(entries))
+  .replace('__ENTRY_DESK__', () => inScript(media));
+const css = [
+  'portfolio',
+  'entry-flow',
+  'studio-fonts',
+  'studio-home',
+  'studio-process',
+  'studio-about',
+  'studio-nav',
+  'studio-language',
+  'studio-companion',
+  'work-gallery',
+];
+const js = [
+  'portfolio-i18n',
+  'studio-composition',
+  'studio-process',
+  'studio-about',
+  'studio-nav',
+  'studio-language',
+  'work-camera',
+  'case-viewer',
+  'work-gallery',
+  'portfolio-ui',
+  'entry-flow',
+];
+const linkList = entries
+  .map(({ url, name }) => '<a href="' + escape(url) + '">' + escape(name) + ' ↗</a>')
+  .join('\n      ');
+const criticalImage = media.laptop;
 // Original reference frames, explicitly requested by the user. See hero/walker/SOURCE.txt.
 // Keep the original raster contour and droplets. Only its interior lettering
 // is masked for translations; the English Loading artwork is wholly untouched.
-const translatedBubble=key=>`<svg class="walker-translated-bubble" viewBox="0 0 320 170"><defs><mask id="walker-${key}-letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="170" style="mask-type:luminance"><rect width="320" height="170" fill="white"/><path d="M88 51 126 32 193 23 231 27 271 29 286 54 285 94 245 116 183 125 135 120 91 110Z" fill="black"/></mask></defs><image class="walker-source-bubble" href="/hero/walker/loading.webp" width="320" height="170" mask="url(#walker-${key}-letter-mask)"/><text x="190" y="95" text-anchor="middle" transform="rotate(-5 190 82)" data-walker-copy="${key}"></text></svg>`;
-const walker=`<div id="loader-walker" data-frame="0" data-state="waiting" data-locale="en" aria-hidden="true">${Array.from({length:5},(_,i)=>`<img class="walker-frame" data-pose="${i}" src="/hero/walker/frame-${i+1}.webp" width="320" height="408" alt="" decoding="async"${i===0?' fetchpriority="high"':''} draggable="false">`).join('')}<span class="walker-bubble walker-loading"><img class="walker-original-bubble" src="/hero/walker/loading.webp" width="320" height="170" alt="" decoding="async">${translatedBubble('loading')}</span><span class="walker-bubble walker-scroll">${translatedBubble('scroll')}</span><span class="walker-controls" data-walker-copy="controls">use wasd</span></div>`;
-const loader=`<section id="studio-loader" aria-label="Loading portfolio"><span class="loader-status" data-loader-status aria-live="polite">Opening the studio</span><button id="loader-continue" hidden data-entry-copy="continue">Enter the studio</button></section>`;
-// Register before the native bundles so their global shortcuts cannot act
-// behind the loading screen. Tab and the Enter button keep browser defaults.
-const keyboardGuard=`<script id="loader-keyboard-guard">window.__portfolioLoaderKeyGuard=function(e){if(document.body.dataset.entry!=="loading")return;const enter=e.target instanceof Element&&e.target.closest("#loader-continue");if(e.key!=="Tab"&&!((e.key==="Enter"||e.key===" ")&&enter))e.preventDefault();e.stopImmediatePropagation()};window.addEventListener("keydown",window.__portfolioLoaderKeyGuard,true);</script>`;
-for(const name of ['index.html','404.html']){const file=path.join(site,name),before=fs.readFileSync(file,'utf8');let s=before;
- s=s.replace(/<script id="desk-critical-preload">[\s\S]*?<\/script>/g,'');
- s=s.replace('</head>',deskPreload+'\n</head>');
- if(!s.includes('href="/entry-flow.css"'))s=s.replace('</head>','<link rel="stylesheet" href="/entry-flow.css">\n</head>');
- s=s.replace('<body class="antialiased">','<body class="antialiased" data-entry="loading">');
- const existing=s.match(/<section id="studio-loader"(?=\s|>)[\s\S]*?<\/section>/g)||[];
- if(existing.length>1)throw Error(name+': duplicate loader sections');
- if(existing.length)s=s.replace(existing[0],()=>loader);
- else s=s.replace('<main id="portfolio-root"></main>','<main id="portfolio-root"></main>'+loader);
- s=s.replace(/<div id="loader-walker"[\s\S]*?<\/div>/g,'');
- s=s.replace(loader,()=>loader+walker);
- s=s.replace(/<script src="\/character-runtime\.js"><\/script>/g,'');
- s=s.replace(walker,()=>walker+'<script src="/character-runtime.js"></script>');
- s=s.replace(/<script id="loader-keyboard-guard">[\s\S]*?<\/script>/g,'');
- s=s.replace(loader,()=>loader+keyboardGuard);
- s=s.replace(/<script id="entry-recovery-bootstrap">[\s\S]*?<\/script>/g,'').replace(/<style id="entry-recovery-style">[\s\S]*?<\/style>/g,'');
- s=s.replace('</head>',recoveryCSS+'\n</head>');
- s=s.replace(/<style id="entry-image-readiness">[\s\S]*?<\/style>/g,'');
- s=s.replace('</head>',decodeCSS+'\n</head>');
- s=s.replace(keyboardGuard,()=>keyboardGuard+recoveryScript);
- if(!s.includes('src="/entry-flow.js"'))s=s.replace('<script src="/portfolio-ui.js">','<script src="/entry-flow.js"></script><script src="/portfolio-ui.js">');
- // Authored scene modules run before the entry controller mounts the desk.
- for(const asset of ['studio-fonts.css','studio-home.css','studio-process.css','studio-about.css','studio-nav.css','studio-language.css','studio-companion.css']){
-  s=s.replace(new RegExp('<link rel="stylesheet" href="/'+asset.replace('.','\\.')+'">\\s*','g'),'');
-  s=s.replace('</head>',`<link rel="stylesheet" href="/${asset}">\n</head>`);
- }
- for(const asset of ['studio-composition.js','studio-process.js','studio-about.js','studio-clicks.js','studio-nav.js','studio-language.js','studio-character-rig.js','studio-character-life.js','studio-companion.js']){
-  s=s.replace(new RegExp('<script src="/'+asset.replace('.','\\.')+'"></script>','g'),'');
-  s=s.replace('<script src="/entry-flow.js">',`<script src="/${asset}"></script><script src="/entry-flow.js">`);
- }
- if(!s.includes('id="entry-noscript"'))s=s.replace('</head>','<noscript id="entry-noscript"><style>#studio-loader{display:none!important}body{overflow:auto!important}</style></noscript>\n</head>');
- if(!s.includes('src="/_vercel/insights/script.js"'))s=s.replace('<noscript id="entry-noscript">','<script defer fetchpriority="low" data-disable-auto-track="1" src="/_vercel/insights/script.js"></script>\n<noscript id="entry-noscript">');
- if(fs.readFileSync(file,'utf8')!==before)throw Error(name+' changed concurrently; rerun');
- if(s!==before)fs.writeFileSync(file,s);
+const translatedBubble = (key) =>
+  `<svg class="walker-translated-bubble" viewBox="0 0 320 170"><defs><mask id="walker-${key}-letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="170" style="mask-type:luminance"><rect width="320" height="170" fill="white"/><path d="M88 51 126 32 193 23 231 27 271 29 286 54 285 94 245 116 183 125 135 120 91 110Z" fill="black"/></mask></defs><image class="walker-source-bubble" href="/hero/walker/loading.webp" width="320" height="170" mask="url(#walker-${key}-letter-mask)"/><text x="190" y="95" text-anchor="middle" transform="rotate(-5 190 82)" data-walker-copy="${key}"></text></svg>`;
+const walker = `<div id="loader-walker" data-frame="0" data-state="waiting" data-locale="en" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<img class="walker-frame" data-pose="${i}" src="/hero/walker/frame-${i + 1}.webp" width="320" height="408" alt="" decoding="async" fetchpriority="low" draggable="false">`).join('\n')}<span class="walker-bubble walker-scroll">${translatedBubble('scroll')}</span><span class="walker-controls" data-walker-copy="controls">use wasd</span></div>`;
+const introSource = (name) => fs.readFileSync(path.join(__dirname, 'intro', name), 'utf8').trim();
+const introCode = ['eye.js', 'gaze.js', 'intro.js'].map(introSource).join('\n');
+if (/<\/script/i.test(introCode)) throw Error('Unsafe inline intro source');
+const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080808">
+  <meta name="robots" content="noindex,nofollow">
+  <title>${escape(en['site.title'])}</title>
+  <meta name="description" content="${escape(en['site.description'])}">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <style>@font-face{font-family:StudioHand;font-style:normal;font-weight:400 600;font-display:swap;src:url(/assets/fonts/studio/caveat-latin.woff2) format("woff2")}${introSource('intro.css')}</style>
+  <link rel="preload" href="/assets/fonts/studio/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/studio/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    if (!/^\\/(work|stories)(?:\\/|$)/.test(location.pathname) && !new URLSearchParams(location.search).has('view')) {
+      const preload = document.createElement('link');
+      preload.rel = 'preload';
+      preload.as = 'image';
+      preload.type = 'image/webp';
+      preload.imageSrcset = ${inScript(criticalImage.srcset)};
+      preload.imageSizes = ${inScript(criticalImage.sizes)};
+      preload.href = '/assets/studio/laptop-384.webp';
+      preload.fetchPriority = 'high';
+      document.head.append(preload);
+    }
+  </script>
+  <noscript><style>#studio-loader,#loader-walker,#portfolio-root{display:none!important}html,body{overflow:auto!important}</style></noscript>
+</head>
+<body data-entry="loading">
+  <main id="portfolio-root" inert></main>
+  <section id="studio-loader" role="main" aria-label="Dumitru">
+    <canvas aria-hidden="true"></canvas>
+    <div class="intro-name"><span class="home-signature">Dumitru</span></div>
+    <button type="button"><span>Skip intro</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10h14m-5.8-5.8 5.8 5.8-5.8 5.8"/></svg></button>
+    <div class="intro-foot">
+      <span role="status" id="intro-label">Loading</span>
+      <progress aria-labelledby="intro-label" value="0" max="${js.length + 3}"></progress>
+      <output aria-hidden="true">0%</output>
+      <span class="intro-hint"></span>
+    </div>
+  </section>
+  <script id="entry-recovery-bootstrap">
+${bootstrap.trim()}
+  </script>
+  <script id="studio-intro-script">
+(() => {
+${introCode}
+})();
+  </script>
+  ${css.map((name) => '<link rel="stylesheet" href="/' + name + '.css">').join('\n  ')}
+  ${js.map((name) => '<script data-studio-core defer' + (name === 'entry-flow' ? ' fetchpriority="high"' : '') + ' src="/' + name + '.js"></script>').join('\n  ')}
+  <script async fetchpriority="low" data-disable-auto-track="1" src="/_vercel/insights/script.js"></script>
+  ${walker}
+  <noscript>
+    <main class="static-portfolio">
+      <h1>Dumitru</h1>
+      <p>${escape(en['site.description'])}</p>
+      <nav aria-label="Selected work">
+      ${linkList}
+      </nav>
+      <a href="mailto:andrusciac.dumitru@gmail.com">Email Dumitru</a>
+    </main>
+  </noscript>
+</body>
+</html>
+`;
+for (const name of ['index.html', '404.html']) {
+  const target = path.join(site, name);
+  if (!fs.existsSync(target) || read(name) !== html) fs.writeFileSync(target, html);
 }
-console.log('Full reference character shell and distinct Home/Work entry installed');
+console.log('Static entry and project links built for ' + keys.size + ' projects.');

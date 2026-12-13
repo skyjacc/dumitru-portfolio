@@ -6,6 +6,9 @@
 *.html text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+site/**/*.txt text eol=lf
+site/.vercelignore text eol=lf
+*.code-workspace text eol=lf
 *.py text eol=lf
 *.svg text eol=lf
 *.png binary

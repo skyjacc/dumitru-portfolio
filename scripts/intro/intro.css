@@ -1,0 +1,194 @@
+/* This is the entire first paint. No network request is needed to draw the eye. */
+html,
+body {
+  margin: 0;
+  background: #080808;
+  color: #f1eee8;
+}
+#studio-loader {
+  --side: clamp(24px, 3vw, 48px);
+  --left: max(var(--side), calc(env(safe-area-inset-left) + 16px));
+  --right: max(var(--side), calc(env(safe-area-inset-right) + 16px));
+  --top: max(24px, calc(env(safe-area-inset-top) + 16px));
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  color: #efebe2;
+  background: #080808;
+  font:
+    500 13px/1.35 'SFMono-Regular',
+    Consolas,
+    'Liberation Mono',
+    monospace;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pinch-zoom;
+}
+#studio-loader [hidden] {
+  display: none !important;
+}
+#studio-loader canvas {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(84vw, 150svh, 1780px);
+  aspect-ratio: 1.6;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.intro-name {
+  position: absolute;
+  left: var(--left);
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 4px;
+}
+#studio-loader .home-signature {
+  font:
+    400 34px/1 StudioHand,
+    cursive;
+  display: block;
+  letter-spacing: -1.8px;
+  transform: rotate(-7deg);
+  color: #e9e6df;
+}
+#studio-loader button {
+  position: absolute;
+  right: var(--right);
+  top: var(--top);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 28px;
+  border: 1px solid #494644;
+  color: inherit;
+  background: #171615;
+  cursor: pointer;
+  font:
+    550 13px/1.25 StudioSans,
+    PersonalManrope,
+    Arial,
+    sans-serif;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease;
+}
+#studio-loader button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+#studio-loader button svg {
+  width: 17px;
+  height: 17px;
+}
+@media (hover: hover) {
+  #studio-loader button:hover {
+    background: #e8e4dc;
+    color: #181616;
+  }
+}
+.intro-foot {
+  position: absolute;
+  bottom: max(34px, calc(env(safe-area-inset-bottom) + 24px));
+  left: var(--left);
+  right: var(--right);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.intro-foot progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  height: 2px;
+  min-width: 0;
+  flex: 1;
+  background: #393432;
+}
+.intro-foot progress::-webkit-progress-bar {
+  background: transparent;
+}
+.intro-foot progress::-webkit-progress-value {
+  background: #ee4d39;
+}
+.intro-foot progress::-moz-progress-bar {
+  background: #ee4d39;
+}
+.intro-foot output {
+  min-width: 4ch;
+  text-align: right;
+}
+.intro-hint {
+  display: none;
+}
+#studio-loader[data-preview] .intro-hint {
+  display: block;
+  text-align: center;
+  margin: auto;
+  color: #c7c2b9;
+}
+#studio-loader[data-preview] .intro-foot > :not(.intro-hint) {
+  display: none;
+}
+#studio-loader[data-closing] :is(button, .intro-foot, canvas) {
+  opacity: 0;
+  transition: opacity 130ms ease-in 50ms;
+}
+@media (max-aspect-ratio: 1/1) {
+  #studio-loader canvas {
+    width: 106vw;
+    aspect-ratio: 1.28;
+  }
+}
+@media (max-width: 680px) {
+  #studio-loader {
+    --side: 20px;
+    --top: max(18px, calc(env(safe-area-inset-top) + 10px));
+    font-size: 12px;
+  }
+  #studio-loader .home-signature {
+    font-size: 30px;
+  }
+  .intro-foot {
+    gap: 14px;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  #studio-loader canvas {
+    width: 113vw;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #studio-loader {
+    --top: max(10px, env(safe-area-inset-top));
+  }
+  #studio-loader canvas {
+    width: min(90vw, 132svh);
+  }
+  .intro-foot {
+    bottom: max(15px, calc(env(safe-area-inset-bottom) + 10px));
+  }
+}
+@media (forced-colors: active) {
+  .intro-foot progress {
+    appearance: auto;
+    height: 8px;
+  }
+  #studio-loader button {
+    border-color: ButtonText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #studio-loader button {
+    transition: none;
+  }
+}

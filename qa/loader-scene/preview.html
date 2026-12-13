@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Loader scene preview</title>
+    <link rel="stylesheet" href="/__loader/styles.css" />
+    <!-- Development-only page, served by scripts/serve.py at /__loader. Not part of site/. -->
+    <link rel="stylesheet" href="/portfolio.css" />
+    <link rel="stylesheet" href="/studio-fonts.css" />
+    <link rel="stylesheet" href="/entry-flow.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0a0b0d;
+        overflow: hidden;
+        font:
+          13px/1.35 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+        color: #e6e6e2;
+      }
+      #studio-loader {
+        z-index: 1;
+      }
+      #studio-loader:has(~ #panel:not([hidden])) .loader-footer {
+        visibility: hidden;
+      }
+      #show {
+        z-index: 10;
+      }
+      @media (max-width: 600px) {
+        #show {
+          top: 72px;
+          bottom: auto !important;
+        }
+      }
+      #panel {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%);
+        z-index: 10;
+        width: min(760px, calc(100vw - 24px));
+        box-sizing: border-box;
+        background: rgba(12, 13, 16, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+        padding: 12px 14px;
+        display: grid;
+        gap: 10px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+      }
+      #panel[hidden] {
+        display: none;
+      }
+      html {
+        font-size: 16px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 6px 10px;
+        cursor: pointer;
+        min-height: 32px;
+      }
+      button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+      button:focus-visible {
+        outline: 2px solid #9fd6ff;
+        outline-offset: 2px;
+      }
+      button[aria-pressed='true'] {
+        background: #e8e4d4;
+        color: #111;
+        border-color: #e8e4d4;
+      }
+      .date {
+        flex: 1;
+        min-width: 170px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 15px;
+      }
+      .date small {
+        display: block;
+        font-weight: 400;
+        font-size: 12px;
+        opacity: 0.65;
+      }
+      input[type='range'] {
+        width: 100%;
+        accent-color: #e8e4d4;
+      }
+      .info {
+        font:
+          12px ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        opacity: 0.75;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 14px;
+      }
+      .label {
+        opacity: 0.6;
+        margin-right: 2px;
+      }
+      .spacer {
+        flex: 1;
+      }
+      #show {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        z-index: 10;
+      }
+      #show[hidden] {
+        display: none;
+      }
+      kbd {
+        font:
+          11px ui-monospace,
+          monospace;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        padding: 1px 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="preview-root"></div>
+
+    <div id="panel" role="region" aria-label="Loader preview controls">
+      <div class="row">
+        <button id="m7" title="−7 дней (Shift+←)">◀◀ 7</button>
+        <button id="m1" title="−1 день (←)">◀ 1</button>
+        <div class="date" id="date" aria-live="polite">—</div>
+        <button id="p1" title="+1 день (→)">1 ▶</button>
+        <button id="p7" title="+7 дней (Shift+→)">7 ▶▶</button>
+      </div>
+      <input id="slider" type="range" min="1" max="365" step="1" aria-label="День года" />
+      <div class="row" id="seasons" aria-label="Ключевые кадры"></div>
+      <div class="row">
+        <button id="play" aria-pressed="false" title="Пролистать год (Пробел)">▶ Год</button>
+        <button id="today">Сегодня</button>
+        <span class="spacer"></span>
+        <span class="label">Режим:</span>
+        <button data-mode="art" aria-pressed="true">Картинка</button>
+        <button data-mode="code" aria-pressed="false">Код</button>
+        <button id="hide" title="Скрыть панель (H)">Скрыть</button>
+      </div>
+      <div class="info" id="info"></div>
+      <div class="info">
+        <span
+          ><kbd>←</kbd><kbd>→</kbd> день · <kbd>Shift</kbd> неделя · <kbd>Пробел</kbd> год ·
+          <kbd>H</kbd> панель</span
+        >
+      </div>
+    </div>
+    <button id="show" hidden>Панель</button>
+
+    <script>
+      (async () => {
+        // Keep the historical full-screen version available in the local viewer.
+        const source = document.createElement('template');
+        source.innerHTML = await (await fetch('/__loader/template')).text();
+        const curtain = source.content.querySelector('#studio-loader');
+        curtain.dataset.preview = 'true';
+        curtain.querySelector('label').textContent = 'Открываю студию';
+        // Sample task count in the isolated viewer only.
+        curtain.querySelector('progress').max = 17;
+        curtain.querySelector('progress').value = 12;
+        curtain.querySelector('.loader-count').textContent = '12 / 17';
+        const KEYS = [
+          ['winter', 20, 'Зима'],
+          ['latewinter', 68, 'Конец зимы'],
+          ['spring', 120, 'Весна'],
+          ['summer', 185, 'Лето'],
+          ['autumn', 280, 'Осень'],
+          ['lateautumn', 318, 'Поздняя осень'],
+          ['earlywinter', 340, 'Начало зимы'],
+        ];
+        const NAMES = Object.fromEntries(KEYS.map((k) => [k[0], k[2]]));
+        const MONTHS = [
+          'января',
+          'февраля',
+          'марта',
+          'апреля',
+          'мая',
+          'июня',
+          'июля',
+          'августа',
+          'сентября',
+          'октября',
+          'ноября',
+          'декабря',
+        ];
+        const now = new Date(),
+          year = 2025;
+        const todayDay = (Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 0)) / 864e5;
+        const q = new URLSearchParams(location.search);
+        const state = {
+          day: Number(q.get('day')) || todayDay,
+          mode: q.get('scene') === 'code' ? 'code' : 'art',
+          playing: false,
+        };
+        const $ = (id) => document.getElementById(id);
+
+        const dateOf = (d) => {
+          const dt = new Date(year, 0, d);
+          return dt.getDate() + ' ' + MONTHS[dt.getMonth()];
+        };
+        const wrap = (d) => ((((d - 1) % 365) + 365) % 365) + 1;
+
+        // season chips
+        for (const [key, day, label] of KEYS) {
+          const b = document.createElement('button');
+          b.textContent = label;
+          b.dataset.day = day;
+          b.title = dateOf(day);
+          b.onclick = () => go(day);
+          $('seasons').append(b);
+        }
+
+        let gen = 0,
+          timer = 0;
+        function rebuild() {
+          const my = ++gen;
+          const p = new URLSearchParams({ day: state.day, scene: state.mode });
+          if (q.has('clean')) p.set('clean', '1');
+          history.replaceState(null, '', '/__loader?' + p);
+          window.portfolioLoaderScene?.stop();
+          const fresh = curtain.cloneNode(true);
+          ($('studio-loader') || $('preview-root')).replaceWith(fresh);
+          const s = document.createElement('script');
+          s.src = '/loader-scene.js';
+          s.onload = () => {
+            s.remove();
+            if (my !== gen) return;
+            const scene = window.portfolioLoaderScene;
+            const check = () => {
+              if (my !== gen || !scene) return;
+              if (scene.getState().ready) info(scene);
+              else requestAnimationFrame(check);
+            };
+            check();
+          };
+          document.body.append(s);
+        }
+        function info(scene) {
+          const st = scene.getState();
+          const blend =
+            scene.mode() === 'art'
+              ? scene.blend.map(([n, w]) => `${NAMES[n] || n} ${Math.round(w * 100)}%`).join(' + ')
+              : 'процедурная сцена';
+          const P = scene.params;
+          $('info').innerHTML =
+            `<span><span class="label">кадры:</span>${blend}</span>` +
+            `<span><span class="label">снег</span>${Math.round(P.snow * 100)}% <span class="label">листва</span>${Math.round(P.leaf * 100)}% <span class="label">осень</span>${Math.round(P.autumn * 100)}%</span>` +
+            `<span><span class="label">точек:</span>${st.cols}×${st.rows}</span>`;
+        }
+        function sync() {
+          $('date').innerHTML =
+            `${dateOf(state.day)}<small>день ${state.day}${state.day === todayDay ? ' · сегодня' : ''}</small>`;
+          $('slider').value = state.day;
+          document
+            .querySelectorAll('[data-mode]')
+            .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
+          document
+            .querySelectorAll('#seasons button')
+            .forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.day) === state.day)));
+          $('play').setAttribute('aria-pressed', String(state.playing));
+          $('play').textContent = state.playing ? '❚❚ Пауза' : '▶ Год';
+        }
+        function go(day, immediate = true) {
+          state.day = wrap(day);
+          sync();
+          clearTimeout(timer);
+          if (immediate) rebuild();
+          else timer = setTimeout(rebuild, 90);
+        }
+
+        $('m7').onclick = () => go(state.day - 7);
+        $('m1').onclick = () => go(state.day - 1);
+        $('p1').onclick = () => go(state.day + 1);
+        $('p7').onclick = () => go(state.day + 7);
+        $('today').onclick = () => go(todayDay);
+        $('slider').oninput = (e) => go(Number(e.target.value), false);
+        document.querySelectorAll('[data-mode]').forEach(
+          (b) =>
+            (b.onclick = () => {
+              state.mode = b.dataset.mode;
+              go(state.day);
+            })
+        );
+
+        let playId = 0;
+        const togglePlay = () => {
+          state.playing = !state.playing;
+          sync();
+          clearInterval(playId);
+          if (state.playing) playId = setInterval(() => go(state.day + 2), 220);
+        };
+        $('play').onclick = togglePlay;
+        const togglePanel = () => {
+          const p = $('panel');
+          p.hidden = !p.hidden;
+          $('show').hidden = !p.hidden;
+        };
+        $('hide').onclick = togglePanel;
+        $('show').onclick = togglePanel;
+
+        addEventListener('keydown', (e) => {
+          if (e.target instanceof HTMLInputElement && e.key !== ' ') return;
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            go(state.day - (e.shiftKey ? 7 : 1));
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            go(state.day + (e.shiftKey ? 7 : 1));
+          } else if (e.key === ' ') {
+            e.preventDefault();
+            togglePlay();
+          } else if (e.key === 'h' || e.key === 'H' || e.key === 'р' || e.key === 'Р') togglePanel();
+        });
+
+        if (q.has('clean')) {
+          $('panel').hidden = true;
+          $('show').hidden = true;
+        }
+        sync();
+        rebuild();
+      })();
+    </script>
+  </body>
+</html>

@@ -5,7 +5,14 @@ D={x:{} for x in ['en','ro','ru']}
 def add(key,en,ro,ru):
  for lang,value in zip(D,[en,ro,ru]):D[lang][key]=value
 add('site.title','Dumitru — Web design & development','Dumitru — Design și dezvoltare web','Dumitru — Дизайн и разработка сайтов')
-add('site.description','Five independent concepts. Websites, interactive experiences and development by Dumitru, based in Romania.','Cinci concepte independente. Site-uri, experiențe interactive și dezvoltare web. Dumitru, România.','Пять независимых концептов. Сайты, интерактивные проекты и разработка. Dumitru, Румыния.')
+# The authoring list contains cases only. The runtime also includes About and Process.
+project_count = len(json.loads((root / 'authoring/projects.json').read_text(encoding='utf-8')))
+add(
+    'site.description',
+    f'{project_count} selected projects in web design and development by Dumitru, based in Romania.',
+    f'{project_count} proiecte de design și dezvoltare web din portofoliul lui Dumitru, România.',
+    f'Избранные проекты Dumitru ({project_count}). Веб-дизайн и разработка сайтов в Румынии.',
+)
 add('ui.home','Home','Acasă','Главная');add('ui.work','Work','Lucrări','Проекты');add('ui.about','About','Despre','О себе')
 add('ui.process','Process','Proces','Процесс');add('ui.contact','Contact','Contact','Контакт');add('ui.instagram','Instagram','Instagram','Instagram')
 add('ui.profile','Profile','Profil','Профиль');add('ui.photos','Photos','Fotografii','Фотографии');add('ui.photo','Photo','Fotografie','Фото')
@@ -71,15 +78,16 @@ for key,en,ro,ru in tele:
  for lang,val in zip(D,[en,ro,ru]):D[lang]['teletext'][key]=val
 for lang,wrong,hints in zip(D,[['Wrong password','Still wrong'],['Parolă greșită','Tot greșită'],['Неверный пароль','Снова неверно']],[['Choose a project from Work','Materials change only when you choose','Escape returns to the space. Home returns to the centre'],['Alege un proiect din Lucrări','Materialele se schimbă doar când alegi tu','Esc revine în spațiu. Acasă te duce în centru'],['Выберите проект в меню «Проекты»','Материалы переключаются только по вашему выбору','Escape возвращает в пространство, Главная — в центр']]):
  D[lang]['teletext'].update(wrong=wrong,hints=hints)
-add('type.independent','Independent concept','Concept independent','Независимый концепт');add('type.fictional','Independent concept · fictional brand','Concept independent · brand fictiv','Независимый концепт · вымышленный бренд')
+add('type.independent','Independent concept','Concept independent','Независимый концепт');add('type.product','Own product · live service','Produs propriu · serviciu live','Собственный продукт · рабочий сервис');add('type.fictional','Independent concept · fictional brand','Concept independent · brand fictiv','Независимый концепт · вымышленный бренд')
 projects={
 'andra':(['Flowers, animation and direct contact with the atelier.','Flori, animație și contact direct cu atelierul.','Цветы, анимация и прямой контакт с мастерской.'],[['Homepage','Bouquet in motion · AI','Mobile version','Blooming · AI animation'],['Pagina principală','Buchet în mișcare · AI','Versiunea mobilă','Înflorire · animație AI'],['Главная страница','Букет в движении · ИИ','Мобильная версия','Цветение · ИИ-анимация']]),
 'btb':(['An interactive 3D kitchen, its details and assembly stages.','O bucătărie 3D, cu detalii și etape de asamblare.','Интерактивная 3D-кухня: детали и этапы сборки.'],[['Interactive 3D kitchen','Assembly stages','Niche and materials','Mobile version'],['Bucătărie 3D interactivă','Etapele de asamblare','Nișă și materiale','Versiunea mobilă'],['Интерактивная 3D-кухня','Этапы сборки','Ниша и материалы','Мобильная версия']]),
 'fkd':(['Auto services and a demonstration request form.','Servicii auto și un formular demonstrativ de solicitare.','Автосервис и демонстрационная форма заявки.'],[['Services and contact','Demo form · vehicle selection','Local summary · no submission','Mobile version'],['Servicii și contact','Formular demonstrativ · alegerea mașinii','Rezumat local · fără trimitere','Versiunea mobilă'],['Услуги и контакты','Демо-форма · выбор автомобиля','Локальное резюме · без отправки','Мобильная версия']]),
 'ora':(['An imaginary mountain retreat with a stay planner.','Un refugiu imaginar la munte, cu un plan de sejur.','Вымышленный горный отель с планированием отдыха.'],[['Homepage','Rooms','Demo stay planner','Mobile version'],['Pagina principală','Prezentarea camerelor','Plan de sejur demonstrativ','Versiunea mobilă'],['Главная страница','Номера','Демо-планировщик отдыха','Мобильная версия']]),
-'bonanza':(['Restaurant, events and accommodation, with clear ways to explore.','Restaurant, evenimente și cazare, cu trasee clare de explorat.','Ресторан, мероприятия и проживание с понятной навигацией.'],[['Homepage','Photo gallery','Events · demo form','Mobile version'],['Pagina principală','Galerie de fotografii','Evenimente · formular demonstrativ','Versiunea mobilă'],['Главная страница','Фотогалерея','Мероприятия · демо-форма','Мобильная версия']])}
+'bonanza':(['Restaurant, events and accommodation, with clear ways to explore.','Restaurant, evenimente și cazare, cu trasee clare de explorat.','Ресторан, мероприятия и проживание с понятной навигацией.'],[['Homepage','Photo gallery','Events · demo form','Mobile version'],['Pagina principală','Galerie de fotografii','Evenimente · formular demonstrativ','Versiunea mobilă'],['Главная страница','Фотогалерея','Мероприятия · демо-форма','Мобильная версия']]),
+'szgraph':(['The STALCRAFT market in real time: lots, prices and profit.','Piața STALCRAFT în timp real: loturi, prețuri și profit.','Рынок STALCRAFT в реальном времени: лоты, цены и прибыль.'],[['Lot feed','Item page','Premium subscription','Mobile version'],['Fluxul de loturi','Pagina unui obiect','Abonament Premium','Versiunea mobilă'],['Лента лотов','Страница предмета','Подписка Premium','Мобильная версия']])}
 for key,(desc,labels) in projects.items():
- for i,lang in enumerate(D):D[lang]['project.'+key]={'description':desc[i],'materialLabels':labels[i],'type':D[lang]['type.fictional' if key=='ora' else 'type.independent']}
+ for i,lang in enumerate(D):D[lang]['project.'+key]={'description':desc[i],'materialLabels':labels[i],'type':D[lang]['type.fictional' if key=='ora' else 'type.product' if key=='szgraph' else 'type.independent']}
 for lang in D:D[lang]['project.despre']={'description':'','materialLabels':[D[lang]['ui.about']],'type':D[lang]['ui.about']}
 for lang in D:D[lang]['project.process']={'name':D[lang]['ui.process'],'description':'','materialLabels':[D[lang]['ui.process']],'type':D[lang]['ui.process']}
 add('native.projectPrompt','Choose a project number. 000 opens Help. Escape closes the guide.','Alege numărul proiectului. 000 deschide ajutorul. Escape închide ghidul.','Введите номер проекта. 000 открывает помощь. Escape закрывает список.')

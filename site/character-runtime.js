@@ -8,44 +8,96 @@
   'use strict';
   if (window.portfolioCharacter) return;
 
-  const SPEED = 320, RETURN_SPEED = 90, JUMP = 760, GRAVITY = 2600;
-  const MASK_SIZE = 64, ALPHA_THRESHOLD = 16, BODY_WIDTH = .35;
-  const SIDE_SAMPLES = [.25, .55, .85], SUPPORT_RANGE = 12;
-  const SURFACE_STEP = 3, MOVE_STEP = 2, MAX_SHOVE = 40;
-  const NEAR_MARGIN = 48, CANDIDATE_MARGIN = 320, CANDIDATE_INTERVAL = 150;
-  const IDLE_FRAME = 4, FRAME_SECONDS = .2, WAKE_AFTER_SCROLL = 2000;
-  const KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyA', 'KeyD', 'KeyW', 'KeyS']);
+  const SPEED = 320,
+    RETURN_SPEED = 90,
+    JUMP = 760,
+    GRAVITY = 2600;
+  const MASK_SIZE = 64,
+    ALPHA_THRESHOLD = 16,
+    BODY_WIDTH = 0.35;
+  const SIDE_SAMPLES = [0.25, 0.55, 0.85],
+    SUPPORT_RANGE = 12;
+  const SURFACE_STEP = 3,
+    MOVE_STEP = 2,
+    MAX_SHOVE = 40;
+  const NEAR_MARGIN = 48,
+    CANDIDATE_MARGIN = 320,
+    CANDIDATE_INTERVAL = 150;
+  const IDLE_FRAME = 4,
+    FRAME_SECONDS = 0.2,
+    WAKE_AFTER_SCROLL = 2000;
+  const KEYS = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Space',
+    'KeyA',
+    'KeyD',
+    'KeyW',
+    'KeyS',
+  ]);
   const HORIZONTAL = new Set(['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD']);
   const JUMP_KEYS = new Set(['ArrowUp', 'Space', 'KeyW']);
-  const INTERACTIVE = 'a,button,input,textarea,select,summary,iframe,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="menuitem"],[role="listbox"],[role="option"],[role="slider"],[role="textbox"],[role="combobox"],[role="spinbutton"],[role="switch"],[tabindex]:not([tabindex="-1"])';
-  const UI_SURFACE = '#portfolio-ui,#language-control,#language-popover,[data-language-popover],[role="dialog"],[role="menu"],dialog';
+  const INTERACTIVE =
+    'a,button,input,textarea,select,summary,iframe,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="menuitem"],[role="listbox"],[role="option"],[role="slider"],[role="textbox"],[role="combobox"],[role="spinbutton"],[role="switch"],[tabindex]:not([tabindex="-1"])';
+  const UI_SURFACE =
+    '#portfolio-ui,#language-control,#language-popover,[data-language-popover],[role="dialog"],[role="menu"],dialog';
   const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
   const touchQuery = matchMedia('(pointer: coarse)');
-  const held = new Set(), obstacles = new Map();
+  const held = new Set(),
+    obstacles = new Map();
   const maskBuilds = [];
   const lifetime = new AbortController();
-  const listen = (target, name, handler, options = {}) => target.addEventListener(name, handler, { ...options, signal: lifetime.signal });
-  let buildingMasks = false, maskYieldTask = 0, finishMaskYield = null;
-  let walker = null, started = false, active = false, returning = false, retired = false, manuallySuspended = false;
-  let handoff = null, entryObserver = null;
-  let x = 0, y = 0, vy = 0, direction = 1, grounded = true;
-  let originLeft = 0, width = 80, height = 80 * 803 / 630, floor = innerHeight;
-  let frame = IDLE_FRAME, gaitTime = 0, raf = 0, lastTime = 0, idleTask = 0;
-  let activated = false, collisionEnabled = false, support = null, supportX = 0;
-  let candidates = [], nearby = [], candidateAt = -Infinity, scrollAt = -Infinity;
-  let deskRoot = null, deskObserver = null;
+  const listen = (target, name, handler, options = {}) =>
+    target.addEventListener(name, handler, { ...options, signal: lifetime.signal });
+  let buildingMasks = false,
+    maskYieldTask = 0,
+    finishMaskYield = null;
+  let walker = null,
+    started = false,
+    active = false,
+    returning = false,
+    retired = false,
+    manuallySuspended = false;
+  let handoff = null,
+    entryObserver = null;
+  let x = 0,
+    y = 0,
+    vy = 0,
+    direction = 1,
+    grounded = true;
+  let originLeft = 0,
+    width = 80,
+    height = (80 * 803) / 630,
+    floor = innerHeight;
+  let frame = IDLE_FRAME,
+    gaitTime = 0,
+    raf = 0,
+    lastTime = 0,
+    idleTask = 0;
+  let activated = false,
+    collisionEnabled = false,
+    support = null,
+    supportX = 0;
+  let candidates = [],
+    nearby = [],
+    candidateAt = -Infinity,
+    scrollAt = -Infinity;
+  let deskRoot = null,
+    deskObserver = null;
 
   const home = () => document.body?.dataset.entry === 'home';
-  const clampX = value => Math.max(-originLeft, Math.min(innerWidth - originLeft - width, value));
+  const clampX = (value) => Math.max(-originLeft, Math.min(innerWidth - originLeft - width, value));
   const centerX = () => originLeft + x + width / 2;
-  const emit = name => window.dispatchEvent(new CustomEvent(name, { detail: getState() }));
+  const emit = (name) => window.dispatchEvent(new CustomEvent(name, { detail: getState() }));
 
   function measure() {
     if (!walker) return;
     const css = getComputedStyle(walker);
     originLeft = parseFloat(css.left) || 0;
     width = walker.offsetWidth || parseFloat(css.width) || 80;
-    height = walker.offsetHeight || width * 803 / 630;
+    height = walker.offsetHeight || (width * 803) / 630;
     floor = innerHeight - (parseFloat(css.bottom) || 0);
     x = clampX(x);
     candidateAt = -Infinity;
@@ -57,14 +109,20 @@
     walker.dataset.frame = String(frame);
     walker.dataset.direction = direction < 0 ? 'left' : 'right';
     walker.dataset.sfActive = String(activated);
-    walker.dataset.state = !active ? 'suspended' : returning ? 'returning' : (held.size || !grounded) ? 'controlled' : 'parked';
+    walker.dataset.state = !active
+      ? 'suspended'
+      : returning
+        ? 'returning'
+        : held.size || !grounded
+          ? 'controlled'
+          : 'parked';
   }
 
   function visible(el) {
     if (!el || !el.isConnected || el.hidden || !el.getClientRects().length) return false;
     for (let node = el; node && node !== document.body; node = node.parentElement) {
       const css = getComputedStyle(node);
-      if (css.display === 'none' || css.visibility === 'hidden' || Number(css.opacity) < .5) return false;
+      if (css.display === 'none' || css.visibility === 'hidden' || Number(css.opacity) < 0.5) return false;
     }
     return true;
   }
@@ -74,23 +132,44 @@
     const target = event?.target;
     if (target instanceof Element && target.closest(INTERACTIVE + ',' + UI_SURFACE)) return true;
     const focused = document.activeElement;
-    if (focused && focused !== document.body && focused !== document.documentElement && focused.closest(INTERACTIVE + ',' + UI_SURFACE)) return true;
+    if (
+      focused &&
+      focused !== document.body &&
+      focused !== document.documentElement &&
+      focused.closest(INTERACTIVE + ',' + UI_SURFACE)
+    )
+      return true;
     if (document.body?.dataset.help === 'open' || window.portfolioRuntime?.helpOpen) return true;
-    const panels = document.querySelectorAll('dialog[open],[role="dialog"],#work-list,#language-popover,.language-popover,[data-language-popover]');
+    const panels = document.querySelectorAll(
+      'dialog[open],[role="dialog"],#work-list,#language-popover,.language-popover,[data-language-popover]'
+    );
     for (const panel of panels) if (visible(panel)) return true;
     for (const trigger of document.querySelectorAll('#portfolio-ui [aria-expanded="true"][aria-controls]')) {
       const panel = document.getElementById(trigger.getAttribute('aria-controls'));
       if (visible(panel)) return true;
     }
-    if (window.CSS?.supports('selector(:popover-open)') && document.querySelector(':popover-open')) return true;
+    if (window.CSS?.supports('selector(:popover-open)') && document.querySelector(':popover-open'))
+      return true;
     return false;
   }
 
   // Listeners are installed before the native portfolio bundle. Outside Home,
   // or while a real control has focus, they leave its keyboard behavior intact.
   function keydown(event) {
-    if (retired || !KEYS.has(event.code) || !started || !active || !home() || touchQuery.matches || document.hidden) return;
-    if (uiOwnsKeyboard(event)) { held.clear(); return; }
+    if (
+      retired ||
+      !KEYS.has(event.code) ||
+      !started ||
+      !active ||
+      !home() ||
+      touchQuery.matches ||
+      document.hidden
+    )
+      return;
+    if (uiOwnsKeyboard(event)) {
+      held.clear();
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     if (!activated) {
@@ -122,7 +201,7 @@
   listen(window, 'keydown', keydown, { capture: true });
   listen(window, 'keyup', keyup, { capture: true });
 
-  const imageSource = img => [img.src, img.srcset, img.currentSrc].join('\n');
+  const imageSource = (img) => [img.src, img.srcset, img.currentSrc].join('\n');
 
   function resetImageMask(entry) {
     entry.source = imageSource(entry.el);
@@ -140,16 +219,23 @@
         // Reading a downsized photo's alpha can still decode/rasterize the
         // full image. Give painting and input a turn between individual masks.
         if (typeof window.scheduler?.yield === 'function') await window.scheduler.yield();
-        else await new Promise(resolve => {
-          finishMaskYield = resolve;
-          maskYieldTask = setTimeout(() => { maskYieldTask = 0; finishMaskYield = null; resolve(); }, 0);
-        });
+        else
+          await new Promise((resolve) => {
+            finishMaskYield = resolve;
+            maskYieldTask = setTimeout(() => {
+              maskYieldTask = 0;
+              finishMaskYield = null;
+              resolve();
+            }, 0);
+          });
         // decode()/scheduler.yield() cannot always be aborted. Retirement
         // invalidates their continuation before it can rasterize or wake RAF.
         if (retired) break;
         maskBuilds.shift()?.();
       }
-    } finally { buildingMasks = false; }
+    } finally {
+      buildingMasks = false;
+    }
   }
 
   function createImageMask(entry) {
@@ -196,10 +282,14 @@
     };
     const enqueue = () => {
       if (retired || version !== entry.version) return;
-      maskBuilds.push(build); drainMaskBuilds();
+      maskBuilds.push(build);
+      drainMaskBuilds();
     };
     if (img.complete && img.naturalWidth) enqueue();
-    else img.decode().then(enqueue, () => { if (version === entry.version) entry.pending = false; });
+    else
+      img.decode().then(enqueue, () => {
+        if (version === entry.version) entry.pending = false;
+      });
   }
 
   function prepareObstacles() {
@@ -210,8 +300,12 @@
       deskRoot = root;
       if (root) {
         deskObserver = new MutationObserver(refreshDesk);
-        deskObserver.observe(root, { childList: true, subtree: true, attributes: true,
-          attributeFilter: ['src', 'srcset', 'data-reveal'] });
+        deskObserver.observe(root, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeFilter: ['src', 'srcset', 'data-reveal'],
+        });
       }
     }
     const current = new Set();
@@ -219,8 +313,15 @@
       current.add(el);
       let entry = obstacles.get(el);
       if (!entry) {
-        entry = { el, object: el.closest('.desk-object[data-desk-object]'), image: true,
-          source: '', version: 0, mask: null, pending: false };
+        entry = {
+          el,
+          object: el.closest('.desk-object[data-desk-object]'),
+          image: true,
+          source: '',
+          version: 0,
+          mask: null,
+          pending: false,
+        };
         obstacles.set(el, entry);
         entry.onLoad = () => {
           resetImageMask(entry);
@@ -253,15 +354,20 @@
 
   function scheduleMasks() {
     if (retired || !active || document.hidden || touchQuery.matches || idleTask) return;
-    const run = () => { idleTask = 0; if (!retired && active && !document.hidden) prepareObstacles(); };
+    const run = () => {
+      idleTask = 0;
+      if (!retired && active && !document.hidden) prepareObstacles();
+    };
     idleTask = window.requestIdleCallback ? requestIdleCallback(run, { timeout: 300 }) : setTimeout(run, 0);
   }
 
   // Compose ancestor transforms for both the bitmap and its crop. The image
   // may be oversized and negatively positioned inside the rotated cutout.
   function transformedBox(el) {
-    const rect = el.getBoundingClientRect(), css = getComputedStyle(el);
-    const w = el.offsetWidth || parseFloat(css.width), h = el.offsetHeight || parseFloat(css.height);
+    const rect = el.getBoundingClientRect(),
+      css = getComputedStyle(el);
+    const w = el.offsetWidth || parseFloat(css.width),
+      h = el.offsetHeight || parseFloat(css.height);
     if (!w || !h) return null;
     let matrix = new DOMMatrix();
     for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
@@ -270,8 +376,17 @@
     }
     const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
     if (Math.abs(determinant) < 1e-8) return null;
-    return { rect, w, h, cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2,
-      ia: matrix.d / determinant, ib: -matrix.b / determinant, ic: -matrix.c / determinant, id: matrix.a / determinant };
+    return {
+      rect,
+      w,
+      h,
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+      ia: matrix.d / determinant,
+      ib: -matrix.b / determinant,
+      ic: -matrix.c / determinant,
+      id: matrix.a / determinant,
+    };
   }
 
   function geometry(entry) {
@@ -282,13 +397,15 @@
     if (!visible(el) || !entry.mask || entry.source !== imageSource(el)) return null;
     const box = transformedBox(el);
     if (!box) return null;
-    const { w, h } = box, css = getComputedStyle(el);
+    const { w, h } = box,
+      css = getComputedStyle(el);
     const clip = entry.cutout ? transformedBox(entry.cutout) : null;
     if (entry.cutout && !clip) return null;
     let art = { x: 0, y: 0, w, h };
     if (entry.image && css.objectFit === 'contain') {
       const scale = Math.min(w / entry.el.naturalWidth, h / entry.el.naturalHeight);
-      const aw = entry.el.naturalWidth * scale, ah = entry.el.naturalHeight * scale;
+      const aw = entry.el.naturalWidth * scale,
+        ah = entry.el.naturalHeight * scale;
       art = { x: (w - aw) / 2, y: (h - ah) / 2, w: aw, h: ah };
     }
     return { entry, el, ...box, rect: clip?.rect || box.rect, art, clip };
@@ -297,50 +414,79 @@
   function updateNearby(time) {
     nearby = [];
     if (!collisionEnabled || !obstacles.size) return;
-    const cx = centerX(), feet = floor - y;
+    const cx = centerX(),
+      feet = floor - y;
     if (time - candidateAt >= CANDIDATE_INTERVAL) {
       candidateAt = time;
       candidates = [];
       for (const entry of obstacles.values()) {
         const bounds = (entry.cutout || entry.el).getBoundingClientRect();
-        if (entry.el === support || !(bounds.right < cx - CANDIDATE_MARGIN || bounds.left > cx + CANDIDATE_MARGIN || bounds.bottom < feet - height - CANDIDATE_MARGIN || bounds.top > feet + CANDIDATE_MARGIN)) candidates.push(entry);
+        if (
+          entry.el === support ||
+          !(
+            bounds.right < cx - CANDIDATE_MARGIN ||
+            bounds.left > cx + CANDIDATE_MARGIN ||
+            bounds.bottom < feet - height - CANDIDATE_MARGIN ||
+            bounds.top > feet + CANDIDATE_MARGIN
+          )
+        )
+          candidates.push(entry);
       }
     }
     for (const entry of candidates) {
       const item = geometry(entry);
       if (!item) continue;
       const r = item.rect;
-      if (item.el === support || !(r.right < cx - width / 2 - NEAR_MARGIN || r.left > cx + width / 2 + NEAR_MARGIN || r.bottom < feet - height - NEAR_MARGIN || r.top > feet + NEAR_MARGIN)) nearby.push(item);
+      if (
+        item.el === support ||
+        !(
+          r.right < cx - width / 2 - NEAR_MARGIN ||
+          r.left > cx + width / 2 + NEAR_MARGIN ||
+          r.bottom < feet - height - NEAR_MARGIN ||
+          r.top > feet + NEAR_MARGIN
+        )
+      )
+        nearby.push(item);
     }
   }
 
   function hitAt(screenX, screenY) {
     for (const item of nearby) {
       if (item.clip) {
-        const clip = item.clip, dx = screenX - clip.cx, dy = screenY - clip.cy;
+        const clip = item.clip,
+          dx = screenX - clip.cx,
+          dy = screenY - clip.cy;
         const lx = clip.ia * dx + clip.ic * dy + clip.w / 2;
         const ly = clip.ib * dx + clip.id * dy + clip.h / 2;
         if (lx < 0 || lx >= clip.w || ly < 0 || ly >= clip.h) continue;
       }
-      const dx = screenX - item.cx, dy = screenY - item.cy;
+      const dx = screenX - item.cx,
+        dy = screenY - item.cy;
       const lx = item.ia * dx + item.ic * dy + item.w / 2;
       const ly = item.ib * dx + item.id * dy + item.h / 2;
-      const u = (lx - item.art.x) / item.art.w, v = (ly - item.art.y) / item.art.h;
+      const u = (lx - item.art.x) / item.art.w,
+        v = (ly - item.art.y) / item.art.h;
       if (u < 0 || u >= 1 || v < 0 || v >= 1) continue;
       const entry = item.entry;
-      if (!entry.image || entry.mask[Math.floor(v * entry.mh) * entry.mw + Math.floor(u * entry.mw)] === 1) return item;
+      if (!entry.image || entry.mask[Math.floor(v * entry.mh) * entry.mw + Math.floor(u * entry.mw)] === 1)
+        return item;
     }
     return null;
   }
 
   function surfaceBetween(from, to) {
     if (to < from) return null;
-    const cx = centerX(), radius = BODY_WIDTH * width / 2;
+    const cx = centerX(),
+      radius = (BODY_WIDTH * width) / 2;
     for (let sy = from; ; sy = Math.min(to, sy + SURFACE_STEP)) {
-      let count = 0, item = null;
+      let count = 0,
+        item = null;
       for (const sx of [cx - radius, cx, cx + radius]) {
         const hit = hitAt(sx, sy);
-        if (hit) { count++; item = hit; }
+        if (hit) {
+          count++;
+          item = hit;
+        }
       }
       if (count >= 2) return { sy, item };
       if (sy >= to) return null;
@@ -348,12 +494,13 @@
   }
 
   function sideBlocked(nextX, side) {
-    const sx = originLeft + nextX + width / 2 + side * BODY_WIDTH * width / 2;
-    return SIDE_SAMPLES.some(sample => hitAt(sx, floor - y - sample * height));
+    const sx = originLeft + nextX + width / 2 + (side * BODY_WIDTH * width) / 2;
+    return SIDE_SAMPLES.some((sample) => hitAt(sx, floor - y - sample * height));
   }
 
   function overlappingItem() {
-    const cx = centerX(), radius = BODY_WIDTH * width / 2;
+    const cx = centerX(),
+      radius = (BODY_WIDTH * width) / 2;
     for (const sample of SIDE_SAMPLES) {
       for (const sx of [cx - radius, cx + radius]) {
         const item = hitAt(sx, floor - y - sample * height);
@@ -379,16 +526,24 @@
     if (held.size && uiOwnsKeyboard()) held.clear();
     updateNearby(time);
     if (support) {
-      const item = nearby.find(item => item.el === support);
-      if (item) { x = clampX(x + item.cx - supportX); supportX = item.cx; }
-      else { support = null; grounded = false; vy = 0; }
+      const item = nearby.find((item) => item.el === support);
+      if (item) {
+        x = clampX(x + item.cx - supportX);
+        supportX = item.cx;
+      } else {
+        support = null;
+        grounded = false;
+        vy = 0;
+      }
     }
 
-    const input = +(held.has('ArrowRight') || held.has('KeyD')) - +(held.has('ArrowLeft') || held.has('KeyA'));
-    let movement = input, parkedNow = false;
+    const input =
+      +(held.has('ArrowRight') || held.has('KeyD')) - +(held.has('ArrowLeft') || held.has('KeyA'));
+    let movement = input,
+      parkedNow = false;
     if (returning) {
       if (input) returning = false;
-      else if (x > -originLeft + .5) movement = -1;
+      else if (x > -originLeft + 0.5) movement = -1;
       else {
         x = -originLeft;
         returning = false;
@@ -402,7 +557,10 @@
       const step = Math.min(MOVE_STEP, remaining);
       const nextX = clampX(x + movement * step);
       if (nextX === x) break;
-      if (nearby.length && sideBlocked(nextX, movement)) { returning = false; break; }
+      if (nearby.length && sideBlocked(nextX, movement)) {
+        returning = false;
+        break;
+      }
       x = nextX;
       remaining -= step;
     }
@@ -411,14 +569,26 @@
       const feet = floor - y;
       const hit = surfaceBetween(feet - SUPPORT_RANGE, feet + SUPPORT_RANGE);
       if (hit) landed(hit);
-      else { support = null; grounded = false; vy = 0; }
+      else {
+        support = null;
+        grounded = false;
+        vy = 0;
+      }
     } else {
-      const descending = vy <= 0, previousFeet = floor - y;
+      const descending = vy <= 0,
+        previousFeet = floor - y;
       const nextY = y + vy * dt;
       // A newly requested RAF can carry a timestamp just before wake() ran.
       // Keep the upward impulse when that first integration step has dt === 0.
-      if (nextY <= 0 && vy <= 0) { y = 0; vy = 0; grounded = true; }
-      else { y = nextY; vy -= GRAVITY * dt; grounded = false; }
+      if (nextY <= 0 && vy <= 0) {
+        y = 0;
+        vy = 0;
+        grounded = true;
+      } else {
+        y = nextY;
+        vy -= GRAVITY * dt;
+        grounded = false;
+      }
       if (descending && nearby.length) {
         const hit = surfaceBetween(previousFeet, floor - y);
         if (hit) landed(hit);
@@ -437,7 +607,8 @@
     frame = walking ? Math.min(IDLE_FRAME, Math.floor(gaitTime / FRAME_SECONDS)) : IDLE_FRAME;
     paint();
     if (parkedNow) emit('portfolio:characterparked');
-    if (movement || !grounded || returning || support || nearby.length || time - scrollAt < WAKE_AFTER_SCROLL) raf = requestAnimationFrame(tick);
+    if (movement || !grounded || returning || support || nearby.length || time - scrollAt < WAKE_AFTER_SCROLL)
+      raf = requestAnimationFrame(tick);
   }
 
   function wake() {
@@ -476,7 +647,10 @@
     returning = false;
     stopAnimation();
     resetBody();
-    if (walker) { walker.hidden = true; paint(); }
+    if (walker) {
+      walker.hidden = true;
+      paint();
+    }
   }
 
   function activate(initialPosition) {
@@ -489,8 +663,11 @@
     measure();
     x = initialPosition && !reducedQuery.matches ? clampX(initialPosition.x) : -originLeft;
     direction = initialPosition?.direction === -1 ? -1 : 1;
-    returning = !!initialPosition && !reducedQuery.matches && x > -originLeft + .5;
-    if (!returning) { x = -originLeft; direction = 1; }
+    returning = !!initialPosition && !reducedQuery.matches && x > -originLeft + 0.5;
+    if (!returning) {
+      x = -originLeft;
+      direction = 1;
+    }
     paint();
     scheduleMasks();
     if (returning) wake();
@@ -499,8 +676,9 @@
 
   function syncEntry() {
     if (retired || manuallySuspended || !started) return;
-    if (home()) { if (!active) activate(); }
-    else if (active || !walker?.hidden) suspend();
+    if (home()) {
+      if (!active) activate();
+    } else if (active || !walker?.hidden) suspend();
   }
 
   function start(options = {}) {
@@ -509,20 +687,48 @@
     walker = document.getElementById('loader-walker');
     if (!walker) return getState();
     started = true;
-    const initial = { x: Number.isFinite(options.x) ? options.x : 0, direction: options.direction === -1 ? -1 : 1 };
+    const initial = {
+      x: Number.isFinite(options.x) ? options.x : 0,
+      direction: options.direction === -1 ? -1 : 1,
+    };
     if (home()) activate(initial);
     else suspend();
     return getState();
   }
 
   function getState() {
-    return Object.freeze({ started, active, retired, suspended: manuallySuspended, home: home(), x, y, vy, frame, direction, returning, grounded,
-      onPlatform: !!support, width, height, originLeft, viewportX: originLeft + x,
-      activated, collisionEnabled, reducedMotion: reducedQuery.matches, touch: touchQuery.matches,
+    return Object.freeze({
+      started,
+      active,
+      retired,
+      suspended: manuallySuspended,
+      home: home(),
+      x,
+      y,
+      vy,
+      frame,
+      direction,
+      returning,
+      grounded,
+      onPlatform: !!support,
+      width,
+      height,
+      originLeft,
+      viewportX: originLeft + x,
+      activated,
+      collisionEnabled,
+      reducedMotion: reducedQuery.matches,
+      touch: touchQuery.matches,
       keyboardEnabled: active && home() && !touchQuery.matches,
-      heldKeys: Object.freeze([...held]), candidateCount: candidates.length, nearbyCount: nearby.length,
-      maskCount: [...obstacles.values()].filter(entry => entry.mask).length, animating: !!raf,
-      idleScheduled: !!idleTask, maskBuildsQueued: maskBuilds.length, buildingMasks });
+      heldKeys: Object.freeze([...held]),
+      candidateCount: candidates.length,
+      nearbyCount: nearby.length,
+      maskCount: [...obstacles.values()].filter((entry) => entry.mask).length,
+      animating: !!raf,
+      idleScheduled: !!idleTask,
+      maskBuildsQueued: maskBuilds.length,
+      buildingMasks,
+    });
   }
 
   // Capture actual rendered geometry before changing visibility. The loader's
@@ -530,14 +736,28 @@
   function retire() {
     if (retired) return handoff;
     walker ||= document.getElementById('loader-walker');
-    const rectOf = node => {
+    const rectOf = (node) => {
       if (!node) return null;
       const r = node.getBoundingClientRect();
-      return Object.freeze({ x: r.x, y: r.y, left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height });
+      return Object.freeze({
+        x: r.x,
+        y: r.y,
+        left: r.left,
+        top: r.top,
+        right: r.right,
+        bottom: r.bottom,
+        width: r.width,
+        height: r.height,
+      });
     };
     const sprite = walker?.querySelector(`.walker-frame[data-pose="${walker.dataset.frame}"]`);
-    handoff = Object.freeze({ ...getState(), rect: rectOf(walker), spriteRect: rectOf(sprite),
-      direction: walker?.dataset.direction === 'left' ? -1 : walker?.dataset.direction === 'right' ? 1 : direction });
+    handoff = Object.freeze({
+      ...getState(),
+      rect: rectOf(walker),
+      spriteRect: rectOf(sprite),
+      direction:
+        walker?.dataset.direction === 'left' ? -1 : walker?.dataset.direction === 'right' ? 1 : direction,
+    });
     retired = true;
     active = false;
     activated = false;
@@ -546,12 +766,25 @@
     manuallySuspended = false;
     stopAnimation();
     lifetime.abort();
-    entryObserver?.disconnect(); entryObserver = null;
-    deskObserver?.disconnect(); deskObserver = null; deskRoot = null;
-    for (const entry of obstacles.values()) { entry.version++; entry.pending = false; entry.mask = null; }
-    obstacles.clear(); maskBuilds.length = 0;
-    if (maskYieldTask) { clearTimeout(maskYieldTask); maskYieldTask = 0; }
-    const finish = finishMaskYield; finishMaskYield = null; finish?.();
+    entryObserver?.disconnect();
+    entryObserver = null;
+    deskObserver?.disconnect();
+    deskObserver = null;
+    deskRoot = null;
+    for (const entry of obstacles.values()) {
+      entry.version++;
+      entry.pending = false;
+      entry.mask = null;
+    }
+    obstacles.clear();
+    maskBuilds.length = 0;
+    if (maskYieldTask) {
+      clearTimeout(maskYieldTask);
+      maskYieldTask = 0;
+    }
+    const finish = finishMaskYield;
+    finishMaskYield = null;
+    finish?.();
     resetBody();
     if (walker) {
       walker.hidden = true;
@@ -563,12 +796,18 @@
   }
 
   function pauseHome() {
-    if (!retired) { manuallySuspended = true; suspend(); }
+    if (!retired) {
+      manuallySuspended = true;
+      suspend();
+    }
     return getState();
   }
 
   function resumeHome() {
-    if (!retired) { manuallySuspended = false; syncEntry(); }
+    if (!retired) {
+      manuallySuspended = false;
+      syncEntry();
+    }
     return getState();
   }
 
@@ -590,12 +829,22 @@
     wake();
   });
   listen(window, 'blur', () => held.clear());
-  listen(document, 'focusin', event => { if (uiOwnsKeyboard(event)) held.clear(); });
+  listen(document, 'focusin', (event) => {
+    if (uiOwnsKeyboard(event)) held.clear();
+  });
   listen(document, 'visibilitychange', () => {
     if (document.hidden) stopAnimation();
-    else if (active) { scheduleMasks(); wake(); }
+    else if (active) {
+      scheduleMasks();
+      wake();
+    }
   });
-  const scrollWake = () => { if (active) { scrollAt = performance.now(); wake(); } };
+  const scrollWake = () => {
+    if (active) {
+      scrollAt = performance.now();
+      wake();
+    }
+  };
   listen(window, 'wheel', scrollWake, { passive: true });
   listen(window, 'touchmove', scrollWake, { passive: true });
   listen(reducedQuery, 'change', () => {
@@ -615,6 +864,13 @@
     if (!touchQuery.matches) scheduleMasks();
   });
   listen(window, 'pagehide', stopAnimation);
-  listen(window, 'pageshow', () => { if (active) { scheduleMasks(); wake(); } });
-  Object.defineProperty(window, 'portfolioCharacter', { value: Object.freeze({ start, getState, suspend: pauseHome, resume: resumeHome, retire }) });
+  listen(window, 'pageshow', () => {
+    if (active) {
+      scheduleMasks();
+      wake();
+    }
+  });
+  Object.defineProperty(window, 'portfolioCharacter', {
+    value: Object.freeze({ start, getState, suspend: pauseHome, resume: resumeHome, retire }),
+  });
 })();

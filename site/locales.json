@@ -1,7 +1,7 @@
 {
   "en": {
     "site.title": "Dumitru — Web design & development",
-    "site.description": "Five independent concepts. Websites, interactive experiences and development by Dumitru, based in Romania.",
+    "site.description": "6 selected projects in web design and development by Dumitru, based in Romania.",
     "ui.home": "Home",
     "ui.work": "Work",
     "ui.about": "About",
@@ -223,6 +223,7 @@
       ]
     },
     "type.independent": "Independent concept",
+    "type.product": "Own product · live service",
     "type.fictional": "Independent concept · fictional brand",
     "project.andra": {
       "description": "Flowers, animation and direct contact with the atelier.",
@@ -274,6 +275,16 @@
       ],
       "type": "Independent concept"
     },
+    "project.szgraph": {
+      "description": "The STALCRAFT market in real time: lots, prices and profit.",
+      "materialLabels": [
+        "Lot feed",
+        "Item page",
+        "Premium subscription",
+        "Mobile version"
+      ],
+      "type": "Own product · live service"
+    },
     "project.despre": {
       "description": "",
       "materialLabels": [
@@ -307,7 +318,7 @@
   },
   "ro": {
     "site.title": "Dumitru — Design și dezvoltare web",
-    "site.description": "Cinci concepte independente. Site-uri, experiențe interactive și dezvoltare web. Dumitru, România.",
+    "site.description": "6 proiecte de design și dezvoltare web din portofoliul lui Dumitru, România.",
     "ui.home": "Acasă",
     "ui.work": "Lucrări",
     "ui.about": "Despre",
@@ -529,6 +540,7 @@
       ]
     },
     "type.independent": "Concept independent",
+    "type.product": "Produs propriu · serviciu live",
     "type.fictional": "Concept independent · brand fictiv",
     "project.andra": {
       "description": "Flori, animație și contact direct cu atelierul.",
@@ -580,6 +592,16 @@
       ],
       "type": "Concept independent"
     },
+    "project.szgraph": {
+      "description": "Piața STALCRAFT în timp real: loturi, prețuri și profit.",
+      "materialLabels": [
+        "Fluxul de loturi",
+        "Pagina unui obiect",
+        "Abonament Premium",
+        "Versiunea mobilă"
+      ],
+      "type": "Produs propriu · serviciu live"
+    },
     "project.despre": {
       "description": "",
       "materialLabels": [
@@ -613,7 +635,7 @@
   },
   "ru": {
     "site.title": "Dumitru — Дизайн и разработка сайтов",
-    "site.description": "Пять независимых концептов. Сайты, интерактивные проекты и разработка. Dumitru, Румыния.",
+    "site.description": "Избранные проекты Dumitru (6). Веб-дизайн и разработка сайтов в Румынии.",
     "ui.home": "Главная",
     "ui.work": "Проекты",
     "ui.about": "О себе",
@@ -835,6 +857,7 @@
       ]
     },
     "type.independent": "Независимый концепт",
+    "type.product": "Собственный продукт · рабочий сервис",
     "type.fictional": "Независимый концепт · вымышленный бренд",
     "project.andra": {
       "description": "Цветы, анимация и прямой контакт с мастерской.",
@@ -885,6 +908,16 @@
         "Мобильная версия"
       ],
       "type": "Независимый концепт"
+    },
+    "project.szgraph": {
+      "description": "Рынок STALCRAFT в реальном времени: лоты, цены и прибыль.",
+      "materialLabels": [
+        "Лента лотов",
+        "Страница предмета",
+        "Подписка Premium",
+        "Мобильная версия"
+      ],
+      "type": "Собственный продукт · рабочий сервис"
     },
     "project.despre": {
       "description": "",

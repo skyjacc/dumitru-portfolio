@@ -1,0 +1,68 @@
+{
+  "folders": [
+    { "name": "Portfolio", "path": "." }
+  ],
+  "settings": {
+    "explorer.excludeGitIgnore": true,
+    "explorer.fileNesting.enabled": true,
+    "explorer.fileNesting.expand": false,
+    "explorer.fileNesting.patterns": {
+      "studio-*.js": "studio-${capture}.css",
+      "entry-flow.js": "entry-flow.css",
+      "work-gallery.js": "work-gallery.css, work-camera.js, case-viewer.js",
+      "intro.js": "intro.css, eye.js, gaze.js",
+      "portfolio-ui.js": "portfolio.css",
+      "locales.json": "portfolio-i18n.js",
+      "index.html": "404.html"
+    },
+    "files.exclude": {
+      "site/_next": true,
+      "authoring/loader-gen/*.{png,jpg}": true,
+      "authoring/szgraph/raw": true,
+      "authoring/szgraph/sheet.jpg": true,
+      "**/__pycache__": true
+    },
+    "files.watcherExclude": {
+      "**/qa/**/*.{png,jpg,webp,webm,mp4,gz,tgz,cpuprofile}": true,
+      "**/qa/audit-fixes-2026-11-17/portable/**": true,
+      "**/authoring/**/*.{png,jpg}": true,
+      "**/.vercel/**": true
+    },
+    "search.exclude": {
+      "site/_next/**": true,
+      "site/vendor/**": true,
+      "site/index.html": true,
+      "site/404.html": true,
+      "site/portfolio-i18n.js": true,
+      "site/portfolio-data.json": true,
+      "site/locales.json": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Portfolio · Build",
+        "type": "process",
+        "command": "node",
+        "args": ["scripts/build.cjs"],
+        "options": { "cwd": "${workspaceFolder:Portfolio}" },
+        "group": { "kind": "build", "isDefault": true },
+        "problemMatcher": []
+      },
+      {
+        "label": "Portfolio · http://127.0.0.1:8943/",
+        "dependsOn": "Portfolio · Build",
+        "type": "process",
+        "command": "python",
+        "linux": { "command": "python3" },
+        "osx": { "command": "python3" },
+        "args": ["scripts/serve.py"],
+        "options": { "cwd": "${workspaceFolder:Portfolio}" },
+        "isBackground": true,
+        "problemMatcher": [],
+        "presentation": { "reveal": "always", "panel": "dedicated" }
+      }
+    ]
+  }
+}
