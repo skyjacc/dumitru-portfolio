@@ -35,7 +35,6 @@
   const routePath = () => location.pathname.replace(/^\/(?:ro|ru)(?=\/|$)/, '') || '/';
   const legacyView = () => routePath() === '/' && new URLSearchParams(location.search).get('view');
   const onWorkRoute = () => /^\/(work|stories)(?:\/|$)/.test(routePath()) || legacyView() === 'work';
-  const directWork = onWorkRoute();
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.createElement('section');
   root.id = 'studio-home';
@@ -66,11 +65,6 @@
       '--paper-left:' + percent(-x / width),
       '--paper-top:' + percent(-y / height),
     ].join(';');
-    const priority = directWork
-      ? ' fetchpriority="low" loading="lazy"'
-      : laptop
-        ? ' fetchpriority="high"'
-        : '';
     const action = laptop ? ' id="enter-work"' : key ? ' data-desk-open="' + key + '"' : '';
     const semantics = label ? ' type="button"' : phone ? '' : ' aria-hidden="true"';
     // The trigger is a sibling of the phone's internal navigation. Buttons must never nest.
@@ -80,7 +74,7 @@
     let hint = '';
     if (laptop)
       hint =
-        '<span class="desk-label desk-work-hint" aria-hidden="true"><span class="desk-work-prompt" data-entry-copy="work"></span><img class="desk-work-arrow" src="/hero/desk/work-arrow.webp" width="512" height="341" alt="" draggable="false"></span>';
+        '<span class="desk-label desk-work-hint" aria-hidden="true"><span class="desk-work-prompt" data-entry-copy="work"></span><img class="desk-work-arrow" data-arrow-src="/hero/desk/work-arrow.webp" width="512" height="341" alt="" draggable="false"></span>';
     else if (label)
       hint =
         '<span class="desk-label"><span data-entry-copy="' +
@@ -88,7 +82,7 @@
         '"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M3 3h10v10"/></svg></span>';
     return `<${tag}${action}${semantics} class="desk-object desk-${name}" data-desk-object="${name}" style="--reveal-delay:${group * 44}ms">
       <span class="desk-cutout" style="${crop}">
-        <img ${priority} srcset="${media[name].srcset}" sizes="${media[name].sizes}" src="${media[name].src}" width="1254" height="1254" alt="" draggable="false" decoding="async">
+        <img width="1254" height="1254" alt="" draggable="false" decoding="async">
         ${laptop ? '<span class="laptop-screen" aria-hidden="true"></span>' : ''}
       </span>
       ${trigger}${hint}
@@ -117,7 +111,35 @@
     };
     img.addEventListener('load', paint);
     img.addEventListener('error', paint);
-    if (img.complete) paint();
+  }
+  // An inbound project link can stay in the gallery for the entire visit.
+  // Wait for the first desk scene before requesting its nine cutouts.
+  let deskLoaded = false;
+  function loadDesk(section) {
+    if (section === 'home') {
+      for (const img of walker.querySelectorAll('img[data-walker-src]')) {
+        img.src = img.dataset.walkerSrc;
+        delete img.dataset.walkerSrc;
+      }
+    }
+    const focused = section === 'about';
+    if (deskLoaded) {
+      if (focused) root.querySelector('.desk-phone .desk-cutout>img').sizes = media.phone.focusSizes;
+      return;
+    }
+    deskLoaded = true;
+    const hero = focused ? 'phone' : 'laptop';
+    for (const img of root.querySelectorAll('.desk-cutout>img')) {
+      const name = img.closest('[data-desk-object]').dataset.deskObject;
+      const asset = media[name];
+      if (name === hero) img.fetchPriority = 'high';
+      else if (focused) img.fetchPriority = 'low';
+      img.sizes = name === 'phone' && focused ? asset.focusSizes : asset.sizes;
+      img.srcset = asset.srcset;
+      img.src = asset.src;
+    }
+    const arrow = root.querySelector('.desk-work-arrow');
+    arrow.src = arrow.dataset.arrowSrc;
   }
   const overview = document.createElement('div');
   overview.id = 'work-overview';
@@ -321,6 +343,7 @@
       if (token !== generation) return;
       setMode(next);
     } else {
+      loadDesk(next);
       gallery.hide();
       if (next === 'home') {
         setMode('home');
@@ -336,7 +359,6 @@
         if (samePhone) {
           await window.portfolioAbout.setView(phoneView);
         } else {
-          root.querySelector('.desk-phone .desk-cutout>img').sizes = 'min(92vw,86svh,700px)';
           setMode('about');
           await Promise.all([
             composition().focusPhone({ duration: duration(510) }),
@@ -693,6 +715,7 @@
     const recovered = window.__portfolioEntryRecovery.active;
     window.__portfolioEntryRecovery.complete();
     if (intro && initialScene.section === 'home' && !recovered) {
+      loadDesk('home');
       const images = ['laptop', 'notebook', 'phone']
         .map((name) => root.querySelector('.desk-' + name + ' .desk-cutout > img'))
         .filter(Boolean);

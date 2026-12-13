@@ -3,6 +3,9 @@
   inset: 0;
   z-index: 30;
   overflow: hidden;
+  /* Prevent focusing a step from scrolling the entire desk behind the fixed navigation.
+     The process panel and phone keep their own scrollable viewports. */
+  overflow: clip;
   background: #080808;
   color: #ededed;
   opacity: 0;

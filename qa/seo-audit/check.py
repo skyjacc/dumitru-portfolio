@@ -154,6 +154,8 @@ def main():
     assert head.get_content_type() == "text/plain", head.get_content_type()
     rules.parse(robots.splitlines())
     assert rules.site_maps() == [ORIGIN + "/sitemap.xml"], rules.site_maps()
+    for agent in ("Googlebot", "Google-InspectionTool", "bingbot"):
+        assert rules.can_fetch(agent, ORIGIN + "/sitemap.xml"), agent
     head, xml = get("/sitemap.xml")
     assert "xml" in head.get_content_type(), head.get_content_type()
     sitemap = ElementTree.fromstring(xml)
@@ -171,7 +173,7 @@ def main():
         lang, key = pages[path]
         target = ORIGIN + path
         source = COPY[lang]["pages"][key]
-        for bot in ("Googlebot", "Googlebot-Image", "bingbot"):
+        for bot in ("Googlebot", "Google-InspectionTool", "Googlebot-Image", "bingbot"):
             assert rules.can_fetch(bot, target), bot
         head, html = get(path)
         assert head.get_content_type() == "text/html"
@@ -198,6 +200,10 @@ def main():
             assert doc.tags[fmt + "title"] == source["title"]
             assert doc.tags[fmt + "description"] == source["description"]
         assert doc.tags["twitter:card"] == "summary_large_image"
+        if key == "home":
+            assert 'id="studio-loader" data-nosnippet' in html
+        else:
+            assert 'id="studio-intro-script"' not in html and 'id="studio-loader"' not in html
         if path == "/":
             assert re.fullmatch(r"[\w-]{25,}", doc.tags["google-site-verification"])
         if key == "contact":
@@ -212,9 +218,13 @@ def main():
         by_id = {obj["@id"]: obj for obj in doc.schemas[0]["@graph"]}
         identity = by_id[ORIGIN + "/#dumitru"]
         assert identity["@type"] == "Person" and identity["name"] == "Dumitru"
-        assert by_id[ORIGIN + "/#website"]["@type"] == "WebSite"
+        assert identity["alternateName"] == "_obllako_" and identity["image"].startswith(ORIGIN)
+        website = by_id[ORIGIN + "/#website"]
+        assert website["@type"] == "WebSite" and website["alternateName"] == "kisho.work"
         page = by_id[target + "#page"]
         assert page["url"] == target and page["inLanguage"] == lang
+        if key == "about":
+            assert page["@type"] == "ProfilePage" and page["mainEntity"]["@id"] == identity["@id"]
         if key != "home":
             crumbs = by_id[page["breadcrumb"]["@id"]]["itemListElement"]
             assert [x["position"] for x in crumbs] == list(range(1, len(crumbs) + 1))
@@ -251,6 +261,7 @@ def main():
     assets = {url for images in mapped_images.values() for url in images}
     assets.update(item["image"] for item in results.values())
     assets.add(ORIGIN + "/assets/favicon.svg")
+    assets.add(ORIGIN + "/assets/about/instagram/avatar.jpg")
 
     def asset(url):
         path = parse.urlsplit(url).path

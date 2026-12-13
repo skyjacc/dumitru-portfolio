@@ -119,4 +119,6 @@ const media = Object.fromEntries(
     },
   ])
 );
+// The same phone fills most of the viewport when the profile or contact panel is open.
+media.phone.focusSizes = 'min(92vw,86svh,700px)';
 module.exports = { media, sourceWidths };

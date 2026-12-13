@@ -96,6 +96,17 @@ def test(browser, engine, phone, args):
                 "process step " + str(i),
                 page.locator("#studio-process").get_attribute("data-active-step") == str(i),
             )
+        check(
+            "process stays below the navigation",
+            page.evaluate("""() => {
+                const desk = document.querySelector('#studio-home');
+                const panel = document.querySelector('#studio-process');
+                const menu = document.querySelector('.studio-nav');
+                return desk.scrollTop === 0 && desk.scrollLeft === 0 &&
+                  panel.getBoundingClientRect().top + parseFloat(getComputedStyle(panel).paddingTop)
+                    >= menu.getBoundingClientRect().bottom - 1;
+            }"""),
+        )
         capture("process", True)
         click("#studio-back")
         settle("home")

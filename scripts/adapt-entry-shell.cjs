@@ -73,16 +73,46 @@ function write(name, content) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   if (!fs.existsSync(target) || read(name) !== content) fs.writeFileSync(target, content);
 }
-const criticalImage = media.laptop;
+// Announce only the asset that dominates the requested scene.
+function imagePreload(id, entry) {
+  const hint = { rel: 'preload', as: 'image', type: 'image/webp', fetchpriority: 'high' };
+  if (id === 'work') {
+    hint.href = '/assets/previews/' + entries[0].key + '.webp';
+  } else {
+    const focused = id === 'about' || id === 'contact';
+    const image = entry ? model.cover(entry) : focused ? media.phone : media.laptop;
+    hint.imagesrcset = image.srcset;
+    hint.imagesizes = focused ? image.focusSizes : image.sizes;
+  }
+  return '<link ' + attributes(hint) + '>';
+}
 // Original reference frames, explicitly requested by the user. See hero/walker/SOURCE.txt.
 // Keep the original raster contour and droplets. Only its interior lettering
 // is masked for translations; the English Loading artwork is wholly untouched.
 const translatedBubble = (key) =>
   `<svg class="walker-translated-bubble" viewBox="0 0 320 170"><defs><mask id="walker-${key}-letter-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="170" style="mask-type:luminance"><rect width="320" height="170" fill="white"/><path d="M88 51 126 32 193 23 231 27 271 29 286 54 285 94 245 116 183 125 135 120 91 110Z" fill="black"/></mask></defs><image class="walker-source-bubble" href="/hero/walker/loading.webp" width="320" height="170" mask="url(#walker-${key}-letter-mask)"/><text x="190" y="95" text-anchor="middle" transform="rotate(-5 190 82)" data-walker-copy="${key}"></text></svg>`;
-const walker = `<div id="loader-walker" data-frame="0" data-state="waiting" data-locale="en" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<img class="walker-frame" data-pose="${i}" src="/hero/walker/frame-${i + 1}.webp" width="320" height="408" alt="" decoding="async" fetchpriority="low" draggable="false">`).join('\n')}<span class="walker-bubble walker-scroll">${translatedBubble('scroll')}</span><span class="walker-controls" data-walker-copy="controls">use wasd</span></div>`;
+const walker = (home) =>
+  `<div id="loader-walker" data-nosnippet data-frame="0" data-state="waiting" data-locale="en" aria-hidden="true">${Array.from({ length: 5 }, (_, i) => `<img class="walker-frame" data-pose="${i}" ${home ? 'src' : 'data-walker-src'}="/hero/walker/frame-${i + 1}.webp" width="320" height="408" alt="" decoding="async" fetchpriority="low" draggable="false">`).join('\n')}<span class="walker-bubble walker-scroll">${translatedBubble('scroll')}</span><span class="walker-controls" data-walker-copy="controls">use wasd</span></div>`;
 const introSource = (name) => fs.readFileSync(path.join(__dirname, 'intro', name), 'utf8').trim();
 const introCode = ['eye.js', 'gaze.js', 'intro.js'].map(introSource).join('\n');
 if (/<\/script/i.test(introCode)) throw Error('Unsafe inline intro source');
+// Deep links never run the entrance. Leave its canvas and drawing code out of those responses.
+const intro = (lang) => `  <section id="studio-loader" data-nosnippet role="main" aria-label="Dumitru">
+    <canvas aria-hidden="true"></canvas>
+    <div class="intro-name"><span class="home-signature">Dumitru</span></div>
+    <button type="button"><span>${{ en: 'Skip intro', ro: 'Sari peste intro', ru: 'Пропустить заставку' }[lang]}</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10h14m-5.8-5.8 5.8 5.8-5.8 5.8"/></svg></button>
+    <div class="intro-foot">
+      <span role="status" id="intro-label">${{ en: 'Loading', ro: 'Se încarcă', ru: 'Загрузка' }[lang]}</span>
+      <progress aria-labelledby="intro-label" value="0" max="${js.length + 3}"></progress>
+      <output aria-hidden="true">0%</output>
+      <span class="intro-hint"></span>
+    </div>
+  </section>
+  <script id="studio-intro-script">
+(() => {
+${introCode}
+})();
+  </script>`;
 for (const page of pages) {
   const { lang, id } = page;
   const entry = entries.find((item) => item.key === id);
@@ -109,38 +139,22 @@ for (const page of pages) {
   <script type="application/ld+json" id="page-schema">${inScript(page.schema)}</script>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
-  <style>@font-face{font-family:StudioHand;font-style:normal;font-weight:400 600;font-display:swap;src:url(/assets/fonts/studio/caveat-latin.woff2) format("woff2")}${introSource('intro.css')}</style>
+  ${id === 'home' ? '<style>@font-face{font-family:StudioHand;font-style:normal;font-weight:400 600;font-display:swap;src:url(/assets/fonts/studio/caveat-latin.woff2) format("woff2")}' + introSource('intro.css') + '</style>' : '<style>html,body{margin:0;background:#080808;color:#f1eee8}</style>'}
   <link rel="preload" href="/assets/fonts/studio/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/studio/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  ${id === 'home' ? '<link rel="preload" as="image" type="image/webp" imagesrcset="' + escape(criticalImage.srcset) + '" imagesizes="' + escape(criticalImage.sizes) + '" fetchpriority="high">' : ''}
-  ${entry ? '<link rel="preload" as="image" type="image/webp" imagesrcset="' + escape(model.cover(entry).srcset) + '" imagesizes="' + escape(model.cover(entry).sizes) + '" fetchpriority="high">' : ''}
+  ${imagePreload(id, entry)}
   <noscript><style>#studio-loader,#loader-walker,#portfolio-root{display:none!important}html,body{overflow:auto!important}</style></noscript>
 </head>
 <body data-entry="loading" data-page="${id}">
   <main id="portfolio-root" inert></main>
-  <section id="studio-loader" role="main" aria-label="Dumitru">
-    <canvas aria-hidden="true"></canvas>
-    <div class="intro-name"><span class="home-signature">Dumitru</span></div>
-    <button type="button"><span>${{ en: 'Skip intro', ro: 'Sari peste intro', ru: 'Пропустить заставку' }[lang]}</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10h14m-5.8-5.8 5.8 5.8-5.8 5.8"/></svg></button>
-    <div class="intro-foot">
-      <span role="status" id="intro-label">${{ en: 'Loading', ro: 'Se încarcă', ru: 'Загрузка' }[lang]}</span>
-      <progress aria-labelledby="intro-label" value="0" max="${js.length + 3}"></progress>
-      <output aria-hidden="true">0%</output>
-      <span class="intro-hint"></span>
-    </div>
-  </section>
   <script id="entry-recovery-bootstrap">
 ${bootstrap.trim()}
   </script>
-  <script id="studio-intro-script">
-(() => {
-${introCode}
-})();
-  </script>
+${id === 'home' ? intro(lang) : ''}
   ${css.map((name) => '<link rel="stylesheet" href="/' + name + '.css">').join('\n  ')}
   ${js.map((name) => '<script data-studio-core defer' + (name === 'entry-flow' ? ' fetchpriority="high"' : '') + ' src="/' + name + '.js"></script>').join('\n  ')}
   <script async fetchpriority="low" data-disable-auto-track="1" src="/_vercel/insights/script.js"></script>
-  ${walker}
+  ${walker(id === 'home')}
   <article class="static-portfolio" id="reading" role="main">
       ${page.article()}
   </article>
@@ -155,6 +169,7 @@ ${introCode}
       reading.removeAttribute('role');
       reading.before(dialog);
       dialog.append(reading);
+      if (window.__portfolioEntryRecovery?.active) window.__portfolioEntryRecovery.revealPage();
     })();
   </script>
 </body>

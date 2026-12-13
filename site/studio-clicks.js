@@ -5,7 +5,7 @@
     pressed = new Map(),
     releases = new Set(),
     bursts = new Set();
-  const selector = '#portfolio-ui .nav-pill,button.desk-object,.process-step h3 button,.process-back';
+  const selector = '#portfolio-ui .nav-pill,button.desk-object,.process-step button,.process-back';
   const burstSource = '/assets/studio/click-burst.webp';
   const nodeFor = (el) => (el.matches('.desk-object') ? el.querySelector('.desk-cutout') : el);
   const clamp = (value) => Math.max(0, Math.min(1, value));

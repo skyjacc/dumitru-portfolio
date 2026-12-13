@@ -146,6 +146,15 @@ def main():
                 target = path_for(lang, key)
                 page.goto(base + target, wait_until="domcontentloaded")
                 verify(page, lang, key)
+                if key == "work" or "alt" in BOOK[lang]["pages"][key]:
+                    assert page.evaluate("""() => !performance.getEntriesByType('resource').some(
+                        r => r.name.includes('/assets/studio/laptop-') ||
+                             r.name.includes('/hero/walker/frame-'))"""), target
+                if key == "about":
+                    assert (
+                        page.locator('.about-photo-grid img[src^="/assets/previews/"]').count() == 6
+                    )
+                    assert not page.locator('.about-photo-grid img[src$=".jpg"]').count()
                 if (lang, key) in {
                     ("ro", "fkd"),
                     ("ru", "contact"),
@@ -206,6 +215,12 @@ def main():
         assert page.locator("main h1").text_content() == "404"
         page.locator('a[href="/ro/work"]').click()
         verify(page, "ro", "work")
+        # A visitor arriving at Work must still see the entire studio on the first Home click.
+        page.locator("#home-control").click()
+        verify(page, "ro", "home")
+        page.wait_for_function("""() =>
+            document.querySelectorAll('.desk-cutout[data-decoded]').length === 9 &&
+            [...document.querySelectorAll('.walker-frame')].every(img => img.naturalWidth > 0)""")
         browser.close()
     print(tag, len(calls), "page checks,", len(issues), "issues", flush=True)
     for problem in issues[:16]:

@@ -46,4 +46,7 @@ for (const project of data.projects.filter((p) => p.portfolioCase)) {
     write(source, project.key + '-' + i, src.endsWith('/mobile.webp') ? 80 : 144, 68);
   });
 }
-console.log('Prepared compact Work covers and material thumbnails.');
+for (let i = 1; i <= 6; i++) {
+  write('/assets/about/instagram/photo-' + i + '.jpg', 'photo-' + i, 256, 80);
+}
+console.log('Prepared compact Work covers, material thumbnails and profile photos.');

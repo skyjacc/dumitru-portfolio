@@ -34,6 +34,7 @@ const media = Object.entries(sourceWidths).flatMap(([name, sizes]) =>
 for (const { key, images } of catalogue.projects) {
   media.push('previews/' + key + '.webp', ...images.map((_, i) => 'previews/' + key + '-' + i + '.webp'));
 }
+for (let i = 1; i <= 6; i++) media.push('previews/photo-' + i + '.webp');
 for (const asset of media) {
   if (!fs.existsSync(path.join(site, 'assets', asset)))
     throw Error('Run node scripts/build.cjs --media for ' + asset);

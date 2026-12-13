@@ -71,8 +71,20 @@ html:has(.lost-page),
 .lost-page {
   overflow: auto;
 }
-html[data-entry-recovery] body > :not(#entry-recovery):not(script) {
+html[data-entry-recovery] body > :not(#entry-recovery, #reading, script) {
   display: none !important;
+}
+#entry-recovery {
+  max-width: 48rem;
+  padding: 28px clamp(22px, 6vw, 60px);
+  border-bottom: 1px solid #444;
+}
+#entry-recovery p {
+  margin: 0 0 10px;
+}
+#entry-recovery-title {
+  color: #eee;
+  font-weight: 600;
 }
 .static-portfolio {
   max-width: 44rem;

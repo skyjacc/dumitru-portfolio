@@ -93,6 +93,15 @@ def run(browser, options):
         canvas = page.locator(EYE)
         canvas.wait_for()
         page.wait_for_function("document.querySelector('#studio-loader canvas')?.width>320")
+        # The preview can appear while one of the cutouts is still decoding.
+        # Wait for progress to finish independently from the eye animation.
+        page.wait_for_function(
+            """() => {
+                const progress = document.querySelector('#studio-loader progress');
+                return progress && progress.max > 3 && progress.value === progress.max;
+            }""",
+            timeout=5000,
+        )
         page.wait_for_timeout(440)
         info = canvas.evaluate(PIXELS)
         check("eye drawn " + tag, info["red"] > 100 and info["lit"] / info["size"] > 0.02)
@@ -214,13 +223,26 @@ def run(browser, options):
     for fail in failures:
         p = visit(**fail)
         p.wait_for_selector("#entry-recovery")
-        check("emergency links " + str(fail), p.locator("#entry-recovery nav a").count() == 6)
+        check(
+            "readable page " + str(fail),
+            p.locator("body > #reading h1").is_visible()
+            and p.locator("body > #reading [data-index-work] a:visible").count() == 6,
+        )
         check(
             "recovery gets focus " + str(fail),
             p.locator("#entry-recovery button").evaluate("e=>e===document.activeElement"),
         )
         check("no animation after failure", p.evaluate("!window.portfolioIntro"))
         p.close()
+    p = visit("/ro/work/fkd", phone=True, missing="work-gallery.js")
+    p.wait_for_selector("body > #reading h1")
+    check(
+        "localized project after a broken script",
+        "FKD" in p.locator("body > #reading h1").inner_text()
+        and p.locator("body > #reading .reading-cta").is_visible()
+        and p.locator("body > #reading a[href='/ro/contact']").first.is_visible(),
+    )
+    p.close()
     check("no unexpected page errors " + str(errors), not errors)
     print(options.engine, len(checks), "intro checks passed", flush=True)
     if options.output:

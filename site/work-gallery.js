@@ -173,6 +173,7 @@
       viewer.hide();
       links.forEach((link, i) => {
         const image = link.querySelector('img');
+        if (i === 0) image.fetchPriority = 'high';
         if (!image.hasAttribute('src')) image.src = '/assets/previews/' + projects[i].key + '.webp';
       });
       area.hidden = false;

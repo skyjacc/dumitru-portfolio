@@ -93,11 +93,20 @@ function createPageModel(book, projects, dictionaries) {
       image,
     };
     const graph = [
-      { '@type': 'Person', ...person, name: 'Dumitru', url: origin + '/about', sameAs: [instagram] },
+      {
+        '@type': 'Person',
+        ...person,
+        name: 'Dumitru',
+        alternateName: '_obllako_',
+        url: origin + '/about',
+        image: origin + '/assets/about/instagram/avatar.jpg',
+        sameAs: [instagram],
+      },
       {
         '@type': 'WebSite',
         ...website,
         name: 'Dumitru',
+        alternateName: 'kisho.work',
         url: origin + '/',
         publisher: person,
         inLanguage: langs,
@@ -231,7 +240,7 @@ function createPageModel(book, projects, dictionaries) {
               .join('') +
             '</ol>';
       const contact = '<a href="mailto:' + email + '">' + email + '</a>';
-      const author = '<a href="' + instagram + '">Instagram</a>';
+      const author = '<a href="' + instagram + '">Instagram · _obllako_</a>';
       const cta = project
         ? '<a class="reading-cta" href="' +
           esc(project.externalUrl || project.url) +
