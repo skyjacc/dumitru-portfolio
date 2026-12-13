@@ -353,7 +353,7 @@
         const flight = composition().scatter({ duration: fromGallery ? 0 : duration(460) });
         if (!fromGallery && duration(215)) await pause(215);
         if (token !== generation) return;
-        window.portfolioProcess.show({ onBack: back });
+        window.portfolioProcess.show({ onBack: back, initial });
         await flight;
       } else {
         if (samePhone) {

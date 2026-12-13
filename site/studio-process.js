@@ -221,6 +221,8 @@
     cancelAnimationFrame(showFrame);
     onBack = typeof options.onBack === 'function' ? options.onBack : null;
     visible = true;
+    // Deep links have no preceding scene. Show the text on the first paint.
+    panel.dataset.visible = String(!!options.initial);
     panel.hidden = false;
     panel.inert = false;
     panel.scrollTop = 0;
@@ -229,6 +231,10 @@
     driftTarget = 0;
     content.style.translate = '0 0';
     translate();
+    if (options.initial) {
+      finishEntrance();
+      return;
+    }
     showFrame = requestAnimationFrame(() => {
       if (!visible) return;
       panel.dataset.visible = 'true';

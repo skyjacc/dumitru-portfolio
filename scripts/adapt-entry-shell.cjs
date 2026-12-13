@@ -117,6 +117,9 @@ for (const page of pages) {
   const { lang, id } = page;
   const entry = entries.find((item) => item.key === id);
   const words = copy[lang].pages[id];
+  const cyrillicStep = lang === 'ru' && id === 'process';
+  const textFont = cyrillicStep ? 'manrope-cyrillic' : 'fonts/studio/dm-sans-latin';
+  const headingFont = cyrillicStep ? 'caveat-cyrillic' : 'caveat-latin';
   if (
     !words.title ||
     !words.heading ||
@@ -140,8 +143,8 @@ for (const page of pages) {
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   ${id === 'home' ? '<style>@font-face{font-family:StudioHand;font-style:normal;font-weight:400 600;font-display:swap;src:url(/assets/fonts/studio/caveat-latin.woff2) format("woff2")}' + introSource('intro.css') + '</style>' : '<style>html,body{margin:0;background:#080808;color:#f1eee8}</style>'}
-  <link rel="preload" href="/assets/fonts/studio/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/studio/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/${textFont}.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/studio/${headingFont}.woff2" as="font" type="font/woff2" crossorigin>
   ${imagePreload(id, entry)}
   <noscript><style>#studio-loader,#loader-walker,#portfolio-root{display:none!important}html,body{overflow:auto!important}</style></noscript>
 </head>

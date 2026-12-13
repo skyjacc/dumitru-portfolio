@@ -141,7 +141,7 @@ def main():
         static = create(False)
         for lang in BOOK:
             for key in ROUTES:
-                if args.sample and key not in {"home", "fkd"}:
+                if args.sample and key not in {"home", "fkd", "process"}:
                     continue
                 target = path_for(lang, key)
                 page.goto(base + target, wait_until="domcontentloaded")
@@ -150,6 +150,17 @@ def main():
                     assert page.evaluate("""() => !performance.getEntriesByType('resource').some(
                         r => r.name.includes('/assets/studio/laptop-') ||
                              r.name.includes('/hero/walker/frame-'))"""), target
+                if key == "process":
+                    panel = page.locator("#studio-process")
+                    assert panel.get_attribute("data-visible") == "true"
+                    assert not page.evaluate("window.portfolioProcess.getState().entering")
+                    assert panel.locator(".process-step-description p").first.is_visible()
+                    if lang == "ru":
+                        assert page.locator(
+                            'link[rel=preload][href="/assets/manrope-cyrillic.woff2"]'
+                        ).count()
+                        page.evaluate("document.fonts.ready")
+                        snap(page, "process-ru")
                 if key == "about":
                     assert (
                         page.locator('.about-photo-grid img[src^="/assets/previews/"]').count() == 6
