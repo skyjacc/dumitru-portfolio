@@ -35,7 +35,7 @@
       dialog.querySelector('h1').textContent = source.alt;
       dialog.querySelector('[type=submit]').textContent = words()[3];
       dialog.showModal();
-      setSize(matchMedia('(max-width:680px)').matches && source.naturalWidth > 700);
+      setSize(matchMedia('(max-width:680px)').matches && project.sizes[index][0] > 700);
     }
     function setSize(actual) {
       toggle.textContent = words()[actual ? 5 : 4];
@@ -88,7 +88,16 @@
       if (surface.tagName === 'VIDEO') {
         if (project.posters[i]) surface.poster = project.posters[i];
         surface.src = url;
-      } else surface.firstElementChild.src = url;
+      } else {
+        const image = surface.firstElementChild;
+        if (i === 0) {
+          const cover = i18n.cover(project);
+          image.fetchPriority = 'high';
+          image.sizes = cover.sizes;
+          image.srcset = cover.srcset;
+        }
+        image.src = url;
+      }
     }
     function caption() {
       section.querySelector('.case-line span').textContent =
@@ -101,7 +110,7 @@
       section.querySelector('.case-caption h1').textContent = project.name;
       section.querySelector('.case-caption p').textContent = project.description;
       [...track.children].forEach((slide, i) => {
-        const alt = project.name + ' — ' + project.materialLabels[i];
+        const alt = i18n.copy.pages[project.key].alt[i];
         slide.setAttribute('aria-roledescription', words()[1]);
         slide.setAttribute('aria-label', i + 1 + ' / ' + project.images.length);
         const surface = slide.firstElementChild;

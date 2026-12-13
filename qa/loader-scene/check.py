@@ -153,7 +153,7 @@ def run(browser, options):
     check("preview cleared", p.url == base + "/")
     p.close()
 
-    p = visit("/?intro=eye", phone=True, lang="ro")
+    p = visit("/ro?intro=eye", phone=True, lang="ro")
     canvas = preview(p, "mobile")
     check("Romanian prompt", "Intră în studio" in p.locator("#studio-loader button").inner_text())
     p.touchscreen.tap(26, 422)
@@ -175,7 +175,7 @@ def run(browser, options):
     handoff(p, "skip")
     p.close()
 
-    p = visit("/?intro=eye", reduced=True, lang="ru", contrast=options.engine == "chromium")
+    p = visit("/ru?intro=eye", reduced=True, lang="ru", contrast=options.engine == "chromium")
     canvas = preview(p, "reduced")
     before = canvas.evaluate(PIXELS)
     p.mouse.move(19, 31)
@@ -201,10 +201,11 @@ def run(browser, options):
     check("project bypasses intro", p.evaluate("!window.seen && handoffs[0]==='direct'"))
     p.close()
     p = visit(no_js=True)
-    p.wait_for_selector("noscript .static-portfolio")
+    p.wait_for_selector("#reading")
     check(
         "no JavaScript",
-        not p.locator("#studio-loader").is_visible() and p.locator("noscript nav a").count() == 6,
+        not p.locator("#studio-loader").is_visible()
+        and p.locator("#reading [data-index-work] a").count() == 6,
     )
     p.close()
     failures = [{"missing": "entry-flow.js"}]

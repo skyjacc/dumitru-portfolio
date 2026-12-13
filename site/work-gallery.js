@@ -27,7 +27,7 @@
   const links = projects.map((item, i) => {
     const link = document.createElement('a');
     link.dataset.caseLink = item.key;
-    link.href = '/work/' + item.key;
+    link.href = i18n.url(item.key);
     link.draggable = false;
     link.className = 'work-print';
     link.innerHTML = `<span class="print-paper">
@@ -58,7 +58,10 @@
   function localize() {
     area.querySelector('h1').textContent = i18n.t('ui.work');
     reset.textContent = copy[i18n.locale] || copy.en;
-    links.forEach((link, i) => (link.querySelector('.print-caption span').textContent = projects[i].name));
+    links.forEach((link, i) => {
+      link.href = i18n.url(projects[i].key);
+      link.querySelector('.print-caption span').textContent = projects[i].name;
+    });
   }
   localize();
   i18n.subscribe(localize);

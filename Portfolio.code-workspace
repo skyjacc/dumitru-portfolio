@@ -13,7 +13,7 @@
       "intro.js": "intro.css, eye.js, gaze.js",
       "portfolio-ui.js": "portfolio.css",
       "locales.json": "portfolio-i18n.js",
-      "index.html": "404.html"
+      "index.html": "404.html, work.html, process.html, about.html, contact.html, ro.html, ru.html, sitemap.xml, robots.txt, manifest.webmanifest"
     },
     "files.exclude": {
       "site/_next": true,
@@ -31,8 +31,8 @@
     "search.exclude": {
       "site/_next/**": true,
       "site/vendor/**": true,
-      "site/index.html": true,
-      "site/404.html": true,
+      "site/**/*.html": true,
+      "site/sitemap.xml": true,
       "site/portfolio-i18n.js": true,
       "site/portfolio-data.json": true,
       "site/locales.json": true

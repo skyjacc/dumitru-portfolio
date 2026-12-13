@@ -1,7 +1,7 @@
 import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent.parent / "site"
 STAGED = os.getenv("PORTFOLIO_STAGE")
@@ -71,11 +71,61 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(payload)
             return
-        if route in ("/work", "/stories") or route.startswith(("/work/", "/stories/")):
-            self.path = "/index.html"
         super().do_GET()
 
+    def send_head(self):
+        # Resolve the same stable paths for GET and HEAD, including when a
+        # directory shares its name with a page (work.html + work/fkd.html).
+        parsed = urlparse(self.path)
+        route = parsed.path
+        query = parse_qs(parsed.query)
+        destination = {
+            "/index.html": "/",
+            "/index": "/",
+            "/favicon.ico": "/assets/favicon.svg",
+            "/work/despre": "/about",
+            "/work/process": "/process",
+            "/stories/despre": "/about",
+            "/stories/process": "/process",
+        }.get(route)
+        if not destination and route.endswith(".html"):
+            destination = route[:-5]
+        if route != "/" and route.endswith("/"):
+            destination = route.rstrip("/") or "/"
+        if not destination and (route == "/stories" or route.startswith("/stories/")):
+            destination = "/work" + route[len("/stories") :]
+        view = query.get("view", [None])[0]
+        if route == "/" and view in {"work", "about", "process", "contact"}:
+            destination = "/" + view
+        if destination:
+            self.send_response(308)
+            self.send_header(
+                "Location",
+                "/" + destination.lstrip("/") + ("?" + parsed.query if parsed.query else ""),
+            )
+            self.end_headers()
+            return None
+        if route in {"/", "/ro", "/ru"} and query.get("intro") == ["eye"]:
+            self.preview_only = True
+        file = Path(self.translate_path(route))
+        if route == "/":
+            self.path = "/index.html"
+        elif not file.suffix and file.with_suffix(".html").is_file() and route != "/404":
+            self.path = route + ".html"
+        elif not file.is_file() or route == "/404":
+            payload = (ROOT / "404.html").read_bytes()
+            self.send_response(404)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(payload)
+            return None
+        return super().send_head()
+
     def end_headers(self):
+        if getattr(self, "preview_only", False):
+            self.send_header("X-Robots-Tag", "noindex, follow")
         self.send_header("Cache-Control", "no-store")
         super().end_headers()
 

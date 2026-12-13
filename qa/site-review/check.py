@@ -91,7 +91,7 @@ def test(browser, engine, phone, args):
         settle("process")
         check("five steps", page.locator(".process-step").count() == 5)
         for i in [3, 1, 4, 0]:
-            page.locator(".process-step h3 button").nth(i).click()
+            page.locator(".process-step h2 button").nth(i).click()
             check(
                 "process step " + str(i),
                 page.locator("#studio-process").get_attribute("data-active-step") == str(i),
@@ -113,7 +113,7 @@ def test(browser, engine, phone, args):
         click(".about-nav-contact")
         settle("about")
         page.wait_for_function("portfolioAbout.getState().view==='contact'")
-        check("contact url", page.url.endswith("?view=contact"))
+        check("contact url", page.url.endswith("/contact"))
         email = page.locator(".about-contact-email").get_attribute("href")
         check("email link", email.startswith("mailto:") and "@" in email)
         check(
@@ -238,7 +238,7 @@ def test(browser, engine, phone, args):
                 check("forward restores slide", page.evaluate("portfolioRuntime.materialIndex===1"))
             click("#studio-back")
             settle("work")
-            check(key + " return", page.url.endswith("?view=work"))
+            check(key + " return", page.url.endswith("/work"))
             print(tag, key, "OK", flush=True)
         click("#studio-back")
         settle("home")

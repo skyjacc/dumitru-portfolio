@@ -112,7 +112,7 @@ def desktop(p):
     p.locator("#nav-contact").click()
     p.wait_for_function("portfolioAbout.getState().view==='contact'")
     settle(p, "about")
-    check("queued phone navigation", p.url.endswith("view=contact"))
+    check("queued phone navigation", p.url.endswith("/contact"))
     p.keyboard.press("Escape")
     p.wait_for_function("portfolioAbout.getState().view==='profile'")
     p.keyboard.press("Home")

@@ -8,14 +8,19 @@ const dictionaries = JSON.parse(fs.readFileSync(path.join(site, 'locales.json'),
 // The archive includes earlier help and channel text. Only ship active labels.
 for (const strings of Object.values(dictionaries)) {
   for (const key of Object.keys(strings)) {
-    if (!/^(?:site|ui|process|type|project)\./.test(key) && key !== 'native.newTab') delete strings[key];
+    if (!/^(?:site|ui|type|project)\./.test(key) && key !== 'native.newTab') delete strings[key];
   }
 }
+const { createPageModel } = require('./page-model.cjs');
+const book = require('../authoring/pages.json');
 const template = fs.readFileSync(path.join(__dirname, 'i18n-runtime.js'), 'utf8');
-const marker = /\/\* DICTIONARIES \*\/\s*\{\}/;
-if (!marker.test(template)) throw Error('Missing dictionary marker in i18n-runtime.js');
-const runtime = template.replace(marker, () =>
-  JSON.stringify(dictionaries, null, 2).replaceAll('\n', '\n  ')
-);
+function insert(source, marker, value) {
+  if (!source.includes(marker)) throw Error('Missing marker in i18n-runtime.js: ' + marker);
+  return source.replace(marker, () => value);
+}
+const data = (value) => JSON.stringify(value, null, 2).replaceAll('\n', '\n  ');
+let runtime = insert(template, '/* DICTIONARIES */ {}', data(dictionaries));
+runtime = insert(runtime, '/* PAGE_COPY */ {}', data(book));
+runtime = insert(runtime, '/* MODEL */ null', createPageModel.toString());
 new vm.Script(runtime);
 fs.writeFileSync(path.join(site, 'portfolio-i18n.js'), runtime);

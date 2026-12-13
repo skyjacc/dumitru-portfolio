@@ -6,6 +6,8 @@ import json
 import re
 import shutil
 from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1] / "site"
 
@@ -41,7 +43,7 @@ def collect():
             ".jpg",
             ".mjs",
             ".webmanifest",
-        } and name not in {"vendor/MOTION-LICENSE.md", "vercel.json"}:
+        } and name not in {"vendor/MOTION-LICENSE.md", "vercel.json", "sitemap.xml"}:
             raise ValueError("Check file before publishing: " + name)
         data = path.read_bytes()
         files.append({"file": name, "sha": hashlib.sha1(data).hexdigest(), "size": len(data)})
@@ -51,6 +53,23 @@ def collect():
 def verify(files):
     public = {item["file"] for item in files}
     needed = {"index.html", "404.html", "robots.txt", "vercel.json", "hero/loader/mask.png"}
+    needed.update({"sitemap.xml", "assets/social/desk.jpg", "manifest.webmanifest"})
+    tree = ElementTree.parse(ROOT / "sitemap.xml")
+    pages = {"404.html"}
+    for node in tree.findall("{*}url/{*}loc"):
+        url = urlsplit(node.text)
+        if url.scheme != "https" or url.netloc != "kisho.work" or url.query or url.fragment:
+            raise ValueError("Invalid sitemap URL: " + node.text)
+        page = "index.html" if url.path == "/" else url.path[1:] + ".html"
+        if page in pages:
+            raise ValueError("Duplicate or excluded page: " + page)
+        pages.add(page)
+        html = (ROOT / page).read_text("utf8")
+        if f'<link rel="canonical" href="{node.text}">' not in html or "noindex" in html:
+            raise ValueError("Invalid indexing metadata: " + page)
+    html_files = {name for name in public if name.endswith(".html")}
+    if pages != html_files:
+        raise ValueError("Check sitemap and generated pages: " + str(sorted(pages ^ html_files)))
     for row in files:
         file = row["file"]
         if file.endswith((".html", ".js", ".css")):
@@ -64,6 +83,7 @@ def verify(files):
     catalogue = json.loads((ROOT / "portfolio-data.json").read_text("utf8"))
     for project in catalogue["projects"]:
         key = project["key"]
+        needed.add(f"assets/social/{key}.jpg")
         needed.add(f"assets/previews/{key}.webp")
         for i, url in enumerate(project["images"]):
             needed.add(url.lstrip("/"))

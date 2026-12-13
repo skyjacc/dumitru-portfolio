@@ -3,7 +3,11 @@
 const host = document.getElementById('studio-loader');
 const url = new URL(location.href);
 const preview = url.searchParams.get('intro') === 'eye';
-if (url.pathname !== '/' || url.searchParams.has('view') || url.searchParams.get('intro') === 'off') {
+if (
+  !/^\/(?:ro|ru)?$/.test(url.pathname) ||
+  url.searchParams.has('view') ||
+  url.searchParams.get('intro') === 'off'
+) {
   host.remove();
   return;
 }
@@ -14,10 +18,7 @@ const label = host.querySelector('[role=status]');
 const progress = host.querySelector('progress');
 const count = host.querySelector('output');
 const hint = host.querySelector('.intro-hint');
-let saved = 'en';
-try {
-  saved = localStorage.getItem('portfolio.locale') || 'en';
-} catch {}
+const saved = document.documentElement.lang;
 const copy = {
   en: ['Loading', 'Skip intro', 'Enter studio', 'Move your cursor', 'Drag to look around', 'Studio ready'],
   ro: [

@@ -48,12 +48,7 @@
     document.documentElement.dataset.entryRecovery = 'true';
     window.portfolioIntro?.dispose();
     window.portfolioLoaderScene?.stop();
-    let lang = window.portfolioI18n?.locale;
-    if (!copy[lang])
-      try {
-        lang = localStorage.getItem('portfolio.locale');
-      } catch {}
-    if (!copy[lang]) lang = document.documentElement.lang;
+    const lang = window.portfolioI18n?.locale || document.documentElement.lang;
     const text = copy[lang] || copy.en,
       section = document.createElement('section');
     section.id = 'entry-recovery';

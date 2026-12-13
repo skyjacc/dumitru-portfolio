@@ -1343,6 +1343,7 @@
     'keydown',
     (e) => {
       if (!ready || !ownsScene()) return;
+      if (document.querySelector('dialog[open]')) return;
       if (e.key === 'Escape' && (selected || drag)) {
         e.preventDefault();
         e.stopImmediatePropagation();

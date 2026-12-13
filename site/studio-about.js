@@ -232,7 +232,7 @@
           : previous === 'photo' || previous === 'contact'
             ? profileReturn
             : screen.querySelector('.about-profile-back');
-    (target || profile.querySelector('h2')).focus({ preventScroll: true });
+    (target || profile.querySelector('h1')).focus({ preventScroll: true });
   }
   function changeView(next, animate = true, focus = true) {
     if (!screen) {
@@ -346,7 +346,7 @@
   }
   function jumpProfile(toGrid) {
     setView('profile');
-    const target = toGrid ? profile.querySelector('h3') : profile.querySelector('h2');
+    const target = toGrid ? profile.querySelector('h2') : profile.querySelector('h1');
     const top = toGrid ? Math.max(0, target.offsetTop - profile.offsetTop) : 0;
     profile.scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' });
     target.focus({ preventScroll: true });
@@ -386,13 +386,13 @@
     screen.setAttribute('aria-hidden', 'true');
     screen.innerHTML = `<div class="about-phone-pages">
       <div class="about-profile-page"><header class="about-phone-topbar"><button type="button" class="about-profile-back about-icon-button" data-about-label="back">${icon('back')}</button><p class="about-phone-handle">_obllako_ ${profileBadge}</p></header>
-        <div class="about-phone-profile"><div class="about-profile-summary"><header class="about-profile-heading"><img data-src="${assets}avatar.jpg" width="160" height="160" alt="Dumitru" loading="lazy" fetchpriority="low" decoding="async"><div><h2 tabindex="-1">Dumitru</h2><p data-about-copy="tagline"></p></div></header><p class="about-profile-bio" data-about-copy="bio"></p><p class="about-profile-place" data-about-copy="place"></p></div>
-          <h3 class="about-photos-heading" tabindex="-1">${icon('grid')}<span data-about-copy="photos"></span><span class="about-photo-total">6</span></h3>
+        <div class="about-phone-profile"><div class="about-profile-summary"><header class="about-profile-heading"><img data-src="${assets}avatar.jpg" width="160" height="160" alt="Dumitru" loading="lazy" fetchpriority="low" decoding="async"><div><h1 tabindex="-1">Dumitru</h1><p data-about-copy="tagline"></p></div></header><p class="about-profile-bio" data-about-copy="bio"></p><p class="about-profile-place" data-about-copy="place"></p></div>
+          <h2 class="about-photos-heading" tabindex="-1">${icon('grid')}<span data-about-copy="photos"></span><span class="about-photo-total">6</span></h2>
           <ol class="about-photo-grid" role="list">${Array.from({ length: 6 }, (_, i) => `<li><button type="button" data-photo="${i}"><img data-src="${assets}photo-${i + 1}.jpg" width="240" height="300" alt="" loading="lazy" fetchpriority="low" decoding="async"></button></li>`).join('')}</ol>
           <p class="about-profile-personal" data-about-copy="personal"></p><a class="about-instagram" href="${instagram}" target="_blank" rel="noopener noreferrer"><span data-about-copy="source"></span>${icon('external')}</a></div></div>
       <div class="about-phone-story" hidden inert><header class="about-photo-heading about-phone-topbar"><button type="button" class="about-photo-back about-icon-button" data-about-label="backProfile">${icon('back')}</button><div><strong>Dumitru</strong><span>_obllako_</span></div><span class="about-photo-count" aria-live="polite"></span></header><figure class="about-photo-figure"><img alt="" decoding="async" draggable="false"><figcaption data-about-copy="source"></figcaption></figure><div class="about-photo-controls"><button type="button" class="about-photo-previous about-icon-button" data-about-label="previous">${icon('back')}</button><span data-about-copy="photos"></span><button type="button" class="about-photo-next about-icon-button" data-about-label="next">${icon('next')}</button></div></div>
       <div class="about-phone-contact" hidden inert><header class="about-phone-topbar"><button type="button" class="about-contact-back about-icon-button" data-about-label="backProfile">${icon('back')}</button><p data-about-copy="contact"></p></header>
-        <div class="about-contact-content"><div class="about-contact-intro"><span class="about-contact-plane">${icon('plane')}</span><h2 tabindex="-1" data-about-copy="contactTitle"></h2><p data-about-copy="contactIntro"></p></div>
+        <div class="about-contact-content"><div class="about-contact-intro"><span class="about-contact-plane">${icon('plane')}</span><h1 tabindex="-1" data-about-copy="contactTitle"></h1><p data-about-copy="contactIntro"></p></div>
           <a class="about-contact-link about-contact-email" href="mailto:${email}">${icon('mail')}<span><strong data-about-copy="email"></strong><span>${email}</span></span>${icon('external')}</a>
           <button type="button" class="about-copy-email">${icon('copy')}<span data-about-copy="copy"></span></button><p class="about-copy-status" role="status"></p>
           <div class="about-email-fallback" hidden><label for="about-email-address" data-about-copy="emailAddress"></label><input id="about-email-address" type="text" readonly value="${email}" spellcheck="false"></div>
@@ -440,6 +440,7 @@
         if (menu && ('popover' in HTMLElement.prototype ? menu.matches(':popover-open') : !menu.hidden))
           return;
         if (!visible) return;
+        if (document.querySelector('dialog[open]')) return;
         if (view !== 'profile' && event.key === 'Escape') {
           event.preventDefault();
           event.stopImmediatePropagation();

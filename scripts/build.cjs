@@ -18,9 +18,10 @@ if (process.argv.includes('--media')) {
 }
 run(process.execPath, 'scripts/adapt-entry-shell.cjs');
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-if (html !== fs.readFileSync(path.join(site, '404.html'), 'utf8')) throw Error('Entry points differ');
+if (/noindex|nofollow/i.test(html)) throw Error('Homepage blocks indexing');
 for (const [script, source] of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
-  if (source.trim()) new vm.Script(source, { filename: script.slice(0, script.indexOf('>') + 1) });
+  if (script.startsWith('<script type="application/ld+json"')) JSON.parse(source);
+  else if (source.trim()) new vm.Script(source, { filename: script.slice(0, script.indexOf('>') + 1) });
 }
 for (const name of fs.readdirSync(site)) {
   if (name.endsWith('.js')) new vm.Script(fs.readFileSync(path.join(site, name), 'utf8'), { filename: name });

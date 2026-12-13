@@ -38,12 +38,13 @@
   const data = { projects: window.portfolioGallery.projects };
   const ui = document.createElement('header');
   ui.id = 'portfolio-ui';
-  ui.innerHTML = `<button id="home-control" class="home-anchor" type="button" aria-label="${t('ui.homeLabel')}"><span class="home-signature">Dumitru</span></button>
+  ui.innerHTML = `<a data-route="home" href="${i18n.url('home')}" id="home-control" class="home-anchor" aria-label="${t('ui.homeLabel')}"><span class="home-signature">Dumitru</span></a>
+    <button id="open-text" type="button" aria-haspopup="dialog" aria-controls="text-view">${i18n.copy.read}</button>
     <nav class="portfolio-nav" aria-label="${t('ui.navigation')}">
-      <button id="work-toggle" type="button" class="nav-pill">${icon('work')}<span data-copy="ui.work">${t('ui.work')}</span></button>
-      <button id="process-control" type="button" class="nav-pill" data-key="process" aria-expanded="false" aria-controls="studio-process">${icon('process')}<span data-copy="ui.process">${t('ui.process')}</span></button>
-      <button id="about-control" type="button" class="nav-pill" data-key="despre" aria-expanded="false" aria-controls="studio-about">${icon('about')}<span data-copy="ui.about">${t('ui.about')}</span></button>
-      <button id="nav-contact" type="button" class="nav-pill" data-key="contact" aria-expanded="false" aria-controls="studio-about">${icon('contact')}<span data-copy="ui.contact">${t('ui.contact')}</span></button>
+      <a data-route="work" href="${i18n.url('work')}" id="work-toggle" class="nav-pill">${icon('work')}<span data-copy="ui.work">${t('ui.work')}</span></a>
+      <a data-route="process" href="${i18n.url('process')}" id="process-control" class="nav-pill" data-key="process" aria-controls="studio-process">${icon('process')}<span data-copy="ui.process">${t('ui.process')}</span></a>
+      <a data-route="about" href="${i18n.url('about')}" id="about-control" class="nav-pill" data-key="despre" aria-controls="studio-about">${icon('about')}<span data-copy="ui.about">${t('ui.about')}</span></a>
+      <a data-route="contact" href="${i18n.url('contact')}" id="nav-contact" class="nav-pill" data-key="contact" aria-controls="studio-about">${icon('contact')}<span data-copy="ui.contact">${t('ui.contact')}</span></a>
     </nav>
     <nav id="language-control" aria-label="${t('ui.languages')}"><button id="language-toggle" class="nav-pill" type="button" commandfor="language-options" command="toggle-popover" aria-controls="language-options" aria-expanded="false" aria-label="${t('ui.languages')}"><svg class="language-globe" viewBox="0 0 28 28" aria-hidden="true"><path d="M25 13.3C25.4 20.4 20.2 25.4 13.3 25S2.4 20.2 3 13.6 8 2.8 14.8 3 24.3 6.7 25 13.3ZM4 11.3q10.5 4 20.5.6M4.8 18.6q9.6-3.2 19 .5M14.8 3q-9 11.6-1.5 22M14.8 3q9 12.6-1.5 22"/></svg><span data-language-current>${i18n.locale.toUpperCase()}</span><svg class="language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></button><div id="language-options" popover="auto" data-language-popover role="group" aria-label="${t('ui.languages')}">${[
       ['en', 'English'],
@@ -74,17 +75,22 @@
     (event) => {
       plainTap =
         event.pointerType === 'touch' && event.isPrimary && !modified(event)
-          ? event.target.closest('[data-case-link]')
+          ? event.target.closest('[data-case-link],[data-route]')
           : null;
     },
     true
   );
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest('[data-case-link]');
+  const takeLink = (event, link) => {
     const fromTouch = event.detail > 0 && link === plainTap;
     plainTap = null;
-    if (!link || event.defaultPrevented || event.button !== 0 || (modified(event) && !fromTouch)) return;
+    if (!link || event.defaultPrevented || event.button !== 0 || (modified(event) && !fromTouch))
+      return false;
     event.preventDefault();
+    return true;
+  };
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-case-link]');
+    if (!takeLink(event, link)) return;
     rememberOpener(link, link.dataset.caseLink, event);
     window.portfolioEntry.open(link.dataset.caseLink);
   });
@@ -172,7 +178,29 @@
         i18n.setLocale(button.dataset.locale);
       })
   );
+  const readButton = ui.querySelector('#open-text');
+  const dialog = document.getElementById('text-view');
+  readButton.onclick = () => {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  };
+  // WebKit does not always focus the opener on tap. Restore focus explicitly.
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) readButton.focus({ preventScroll: true });
+  });
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const r = dialog.getBoundingClientRect();
+    if (
+      event.clientX < r.left ||
+      event.clientX > r.right ||
+      event.clientY < r.top ||
+      event.clientY > r.bottom
+    )
+      dialog.close();
+  });
   const updateCopy = () => {
+    readButton.textContent = i18n.copy.read;
     ui.querySelector('.portfolio-nav').setAttribute('aria-label', t('ui.navigation'));
     ui.querySelectorAll('[data-copy]').forEach((node) => (node.textContent = t(node.dataset.copy)));
     ui.querySelector('#home-control').setAttribute('aria-label', t('ui.homeLabel'));
@@ -189,8 +217,11 @@
       button.setAttribute('aria-pressed', String(button.dataset.locale === i18n.locale))
     );
   };
-  ui.querySelector('#home-control').onclick = () =>
-    window.portfolioEntry ? window.portfolioEntry.showHome() : navigate({ key: 'home' });
+  ui.querySelector('#home-control').onclick = (event) => {
+    if (!takeLink(event, event.currentTarget)) return;
+    if (window.portfolioEntry) window.portfolioEntry.showHome();
+    else navigate({ key: 'home' });
+  };
   const workToggle = ui.querySelector('#work-toggle');
   let returnFocus = workToggle,
     wasFocused = false,
@@ -264,7 +295,8 @@
   addEventListener('portfolio:entrystate', scheduleMeasure);
 
   const requestReturn = () => window.portfolioEntry?.back();
-  workToggle.onclick = () => {
+  workToggle.onclick = (event) => {
+    if (!takeLink(event, workToggle)) return;
     const entry = window.portfolioEntry,
       intent = document.body.dataset.entryTarget;
     if (!entry) {
@@ -280,6 +312,7 @@
   ui.querySelectorAll('[data-key]').forEach(
     (button) =>
       (button.onclick = (event) => {
+        if (button.matches('a') && !takeLink(event, button)) return;
         const key = button.dataset.key;
         if (
           key === 'process' ||
@@ -301,7 +334,7 @@
   document.addEventListener(
     'keydown',
     (e) => {
-      if (languageOpen() || document.querySelector('.case-zoom[open]')) return;
+      if (languageOpen() || document.querySelector('dialog[open]')) return;
       if (
         e.defaultPrevented ||
         e.target.closest?.('video,dialog[open],input,textarea,select,[contenteditable=true]')
@@ -353,13 +386,6 @@
     ].join('|');
     if (signature === previous) return;
     previous = signature;
-    document.title = customSurface
-      ? t(customAbout ? (contactView ? 'ui.contact' : 'ui.about') : 'ui.process') + ' | Dumitru'
-      : project
-        ? project.name + ' | Dumitru'
-        : window.portfolioEntry?.mode === 'work'
-          ? t('ui.work') + ' | Dumitru'
-          : t('site.title');
     document.body.dataset.focus = project ? 'project' : 'space';
     document.body.dataset.project = project?.key || '';
     document.body.dataset.materialCount = project ? String(project.images.length) : '0';
@@ -384,7 +410,6 @@
     const aboutActive = phoneActive && !contactView,
       contactActive = phoneActive && contactView;
     ui.querySelector('#process-control').setAttribute('aria-current', processActive ? 'page' : 'false');
-    ui.querySelector('#process-control').setAttribute('aria-expanded', String(!!processActive));
     workToggle.setAttribute(
       'aria-current',
       intended === 'work' || (!intended && (window.portfolioEntry?.mode === 'work' || project?.portfolioCase))
@@ -392,9 +417,7 @@
         : 'false'
     );
     ui.querySelector('#about-control').setAttribute('aria-current', aboutActive ? 'page' : 'false');
-    ui.querySelector('#about-control').setAttribute('aria-expanded', String(!!aboutActive));
     ui.querySelector('#nav-contact').setAttribute('aria-current', contactActive ? 'page' : 'false');
-    ui.querySelector('#nav-contact').setAttribute('aria-expanded', String(!!contactActive));
     // The phone/process owns focus now. A pending return from an earlier
     // project must not steal focus after that section's Back completes.
     if (customSurface) {

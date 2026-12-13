@@ -7,7 +7,11 @@
 1. Запусти `node scripts/build.cjs` в корне и пройди [проверки](docs/HANDOFF.md).
 2. Подготовь отдельную папку командой `python scripts/release-manifest.py qa/site-review/rc-manifest.json --export qa/site-review/rc-export`. Для каждого выпуска выбирай новое имя каталога. Список файлов ограничен правилами [site/.vercelignore](site/.vercelignore).
 3. Проверь папку как статический сайт. Зафиксируй исходники и собранные файлы в Git. Проверь, соответствует ли выпуск на Vercel отправленному коммиту. При отдельной публикации передавай только файлы из экспорта с `vercel.json` в корне.
-4. После готовности сверь идентификатор выпуска, файлы и прямые ссылки на основном домене. Проверь [обычный вход](https://kisho.work/), [просмотр глаза](https://kisho.work/?intro=eye), [все работы](https://kisho.work/?view=work) и [проект](https://kisho.work/work/fkd).
+4. После готовности сверь идентификатор выпуска, файлы и прямые ссылки на основном домене. Проверь [обычный вход](https://kisho.work/), [просмотр глаза](https://kisho.work/?intro=eye), [все работы](https://kisho.work/work) и [проект](https://kisho.work/work/fkd).
+
+5. Проверь публичные адреса командой `python -X utf8 qa/seo-audit/check.py --url https://kisho.work`. В [Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fkisho.work%2F) проверь дату чтения карты и статус главной. Сохрани метатег подтверждения владельца в генераторе и публичный файл ключа IndexNow. Сверь [правила обхода](https://kisho.work/robots.txt) и [карту сайта](https://kisho.work/sitemap.xml).
+
+## История предыдущих публикаций
 
 Предыдущий подтверждённый выпуск на 27 ноября — `dpl_4GK1eFWVHUoFkpr8BcUGkhpa1ESx` для `5adb817`. Старые отчёты ниже относятся к более ранним версиям сайта.
 

@@ -4,14 +4,171 @@
   "buildCommand": "",
   "installCommand": "",
   "outputDirectory": ".",
-  "rewrites": [
-    { "source": "/work/:path*", "destination": "/index.html" },
-    { "source": "/stories/:path*", "destination": "/index.html" }
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://kisho.work/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "dumitru-spatial-portfolio\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/:path*",
+      "destination": "https://kisho.work/:path*",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "dumitru-spatial-portfolio-deksanchannelgmailcoms-projects\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/stories/despre",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/stories/process",
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/work/despre",
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/work/process",
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/stories/:path*",
+      "destination": "/work/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/favicon.ico",
+      "destination": "/assets/favicon.svg",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "work"
+        }
+      ],
+      "destination": "/work",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "about"
+        }
+      ],
+      "destination": "/about",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "process"
+        }
+      ],
+      "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "view",
+          "value": "contact"
+        }
+      ],
+      "destination": "/contact",
+      "permanent": true
+    }
   ],
   "headers": [
-    { "source": "/(.*)", "headers": [
-      { "key": "X-Content-Type-Options", "value": "nosniff" },
-      { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
-    ] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "intro",
+          "value": "eye"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/ro",
+      "has": [
+        {
+          "type": "query",
+          "key": "intro",
+          "value": "eye"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/ru",
+      "has": [
+        {
+          "type": "query",
+          "key": "intro",
+          "value": "eye"
+        }
+      ],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    }
   ]
 }

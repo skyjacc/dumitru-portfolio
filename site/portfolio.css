@@ -67,7 +67,8 @@ ul {
 }
 html[data-entry-recovery],
 html[data-entry-recovery] body,
-html:has(noscript .static-portfolio) {
+html:has(.lost-page),
+.lost-page {
   overflow: auto;
 }
 html[data-entry-recovery] body > :not(#entry-recovery):not(script) {
@@ -849,5 +850,267 @@ body[data-help='open'] .home-anchor {
   #portfolio-ui .studio-nav .studio-nav-icon {
     height: 21px;
     flex-basis: 21px;
+  }
+}
+
+/* This is the same page in the native reading dialog and without JavaScript. */
+#portfolio-ui #open-text {
+  position: absolute;
+  top: max(24px, calc(env(safe-area-inset-top) + 16px));
+  left: calc(max(clamp(24px, 3vw, 48px), env(safe-area-inset-left)) + 110px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 9px;
+  color: #e4e1da;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: underline;
+  text-decoration-color: #908f89;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  border-radius: 6px;
+}
+#portfolio-ui #open-text:hover {
+  color: #fff;
+  text-decoration-color: currentColor;
+}
+#portfolio-ui #open-text:focus-visible,
+#reading a:focus-visible,
+#text-view button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+#text-view {
+  margin: auto;
+  width: min(46rem, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(90svh, 64rem);
+  border: 1px solid #444;
+  border-radius: 22px;
+  color: #eee;
+  background: #101010;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 80px 0 30px;
+}
+#text-view::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+#text-view form {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 24px;
+  background: #101010;
+  border-bottom: 1px solid #333;
+  z-index: 1;
+}
+#text-view button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-inline: 18px;
+  border-radius: 25px;
+  color: #181818;
+  background: #eeeae2;
+  font-size: 14px;
+  font-weight: 600;
+}
+#text-view button::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(45deg, transparent 45%, currentColor 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, currentColor 45% 55%, transparent 55%);
+}
+#reading {
+  padding: 36px clamp(22px, 6vw, 60px) 56px;
+  margin: auto;
+  max-width: 48rem;
+  font:
+    400 1rem/1.6 StudioSans,
+    PersonalManrope,
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+  color: #f0ede7;
+}
+#reading header,
+#reading .reading-contact,
+#reading nav:not([data-index-work]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 0;
+  margin: 0;
+}
+#reading header {
+  justify-content: space-between;
+}
+#reading header b {
+  font:
+    400 38px/1 StudioHand,
+    cursive;
+  letter-spacing: -0.04em;
+  transform: rotate(-6deg);
+}
+#reading .reading-langs,
+#reading .reading-trail {
+  font-size: 0.875rem;
+  color: #cac8c3;
+}
+#reading nav:not([data-index-work]) a {
+  border: 0;
+}
+#reading nav [aria-current='page'] {
+  text-decoration: underline;
+}
+#reading .reading-nav {
+  border-bottom: 1px solid #444;
+  padding-block: 12px;
+  margin-bottom: 12px;
+}
+#reading .reading-trail {
+  column-gap: 10px;
+}
+#reading h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-block: 30px 16px;
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+#reading h2 {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin-block: 36px 0;
+}
+#reading p {
+  margin-block: 14px 0;
+  color: #d0cfcc;
+}
+#reading .reading-lead {
+  font-size: 1.175rem;
+  margin: 20px 0;
+  color: #f0ede7;
+}
+#reading .reading-cta,
+#reading footer a {
+  font-weight: 600;
+}
+#reading .reading-steps {
+  padding-inline-start: 24px;
+}
+#reading .reading-kind,
+#reading figcaption {
+  font-size: 0.9375rem;
+  color: #c6c3bd;
+}
+#reading .reading-gallery {
+  margin: 30px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+#reading .reading-gallery a {
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+}
+#reading .reading-gallery img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  object-fit: cover;
+  object-position: top;
+}
+#reading nav[data-index-work] {
+  margin-block: 12px 16px;
+  gap: 0;
+}
+#reading nav[data-index-work] a {
+  display: grid;
+  gap: 2px;
+  padding: 14px 0;
+}
+#reading nav[data-index-work] a span {
+  font-size: 0.9375rem;
+  color: #c6c3bd;
+}
+#reading a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+#reading .reading-contact {
+  margin-top: 24px;
+}
+.lost-page section {
+  margin-top: 28px;
+}
+@media (min-width: 901px) and (max-width: 1070px) {
+  #portfolio-ui #open-text {
+    left: max(20px, env(safe-area-inset-left));
+    top: calc(68px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 900px) {
+  #portfolio-ui #open-text {
+    top: max(18px, calc(env(safe-area-inset-top) + 10px));
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 540px) {
+  #text-view {
+    max-height: 96svh;
+    width: calc(100vw - 16px);
+    border-radius: 16px;
+  }
+  #text-view form {
+    padding: 9px 16px;
+  }
+  #reading {
+    padding: 20px 20px 38px;
+  }
+  #reading .reading-langs,
+  #reading .reading-nav {
+    font-size: 0.875rem;
+    column-gap: 12px;
+  }
+  #reading .reading-gallery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (orientation: landscape) and (min-width: 520px) and (max-height: 520px) {
+  #portfolio-ui #open-text {
+    top: auto;
+    bottom: env(safe-area-inset-bottom);
+    left: calc(8px + env(safe-area-inset-left));
+    transform: none;
+    min-height: 36px;
+    font-size: 11px;
+  }
+}
+
+/* Leave room for both the signature and the language control on small phones. */
+@media (max-width: 365px) {
+  #portfolio-ui #open-text {
+    max-width: 90px;
+    font-size: 11px;
+    line-height: 1.24;
+    text-align: center;
+    padding-inline: 4px;
+    left: 48%;
   }
 }

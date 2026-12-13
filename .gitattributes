@@ -19,3 +19,10 @@ site/.vercelignore text eol=lf
 *.webm binary
 *.woff2 binary
 *.ttf binary
+*.xml text eol=lf
+*.webmanifest text eol=lf
+.gitattributes text eol=lf
+site/*.html linguist-generated
+site/**/*.html linguist-generated
+site/portfolio-i18n.js linguist-generated
+site/sitemap.xml linguist-generated

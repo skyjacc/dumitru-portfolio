@@ -32,9 +32,10 @@
   COPY.ru.touchHint = 'Перетаскивайте пространство · Масштаб двумя пальцами';
   const coarsePointer = matchMedia('(pointer: coarse)');
   const copy = () => COPY[I.locale] || COPY.en;
-  const directWork =
-    /^\/(work|stories)(?:\/|$)/.test(location.pathname) ||
-    new URLSearchParams(location.search).get('view') === 'work';
+  const routePath = () => location.pathname.replace(/^\/(?:ro|ru)(?=\/|$)/, '') || '/';
+  const legacyView = () => routePath() === '/' && new URLSearchParams(location.search).get('view');
+  const onWorkRoute = () => /^\/(work|stories)(?:\/|$)/.test(routePath()) || legacyView() === 'work';
+  const directWork = onWorkRoute();
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const root = document.createElement('section');
   root.id = 'studio-home';
@@ -144,13 +145,13 @@
   };
   const publish = (name, detail = {}) => dispatchEvent(new CustomEvent('portfolio:' + name, { detail }));
   const routeScene = () => {
-    const key = location.pathname.match(/^\/(?:work|stories)\/([^/]+)\/?$/)?.[1];
-    const view = new URLSearchParams(location.search).get('view');
+    const key = routePath().match(/^\/(?:work|stories)\/([^/]+)\/?$/)?.[1];
+    const view = legacyView() || routePath().slice(1);
     if (key === 'despre' || view === 'about' || view === 'contact')
       return { section: 'about', phoneView: view === 'contact' ? 'contact' : 'profile' };
     if (key === 'process' || view === 'process') return { section: 'process' };
     if (gallery.has(key)) return { section: 'detail', key, origin: 'work' };
-    return { section: directWork ? 'work' : 'home' };
+    return { section: onWorkRoute() ? 'work' : 'home' };
   };
   const normalize = (scene) => {
     if (!scene || !['home', 'work', 'detail', 'about', 'process'].includes(scene.section))
@@ -158,19 +159,18 @@
     if (scene.section === 'detail' && !gallery.has(scene.key)) return { section: 'work' };
     return scene;
   };
-  const sceneURL = (scene) =>
-    scene.section === 'detail'
-      ? `/work/${encodeURIComponent(scene.key)}`
-      : scene.section === 'home'
-        ? '/'
-        : `/?view=${scene.section === 'about' ? (scene.phoneView === 'contact' ? 'contact' : 'about') : scene.section}`;
+  function pageKey(scene) {
+    if (scene.section === 'detail') return scene.key;
+    if (scene.section === 'about' && scene.phoneView === 'contact') return 'contact';
+    return scene.section;
+  }
+  const sceneURL = (scene) => I.url(pageKey(scene));
   const initialScene = normalize(history.state?.portfolioScene || routeScene());
-  // Vercel's automatic tracker ignores query-only navigation. Count the same
-  // scene changes the router commits, independently of camera and slide updates.
+  // Only count committed route changes. Panning and slides belong to one page.
   let lastAnalyticsRoute;
   function trackScene(scene, landing = false) {
     const url = new URL(sceneURL(scene), location.origin);
-    const route = url.searchParams.has('view') ? '/' + url.searchParams.get('view') : url.pathname;
+    const route = url.pathname;
     if (route === lastAnalyticsRoute) return;
     lastAnalyticsRoute = route;
     if (landing) {
@@ -193,6 +193,7 @@
     a.section === b.section && a.key === b.key && (a.section !== 'about' || a.phoneView === b.phoneView);
   const replaceScene = (scene) => {
     activeScene = scene;
+    I.syncPage(pageKey(scene));
     history.replaceState(
       { ...history.state, portfolioDepth: historyDepth, portfolioScene: scene },
       '',
@@ -208,12 +209,17 @@
     if (sameScene(activeScene, scene)) return;
     rememberScene();
     activeScene = scene;
+    I.syncPage(pageKey(scene));
     history.pushState({ portfolioDepth: ++historyDepth, portfolioScene: scene }, '', sceneURL(scene));
     trackScene(scene);
   }
   trackScene(initialScene, true);
   let intro = window.portfolioIntro;
   if (!intro?.preview) replaceScene(initialScene);
+  I.subscribe(() => {
+    replaceScene(activeScene);
+    trackScene(activeScene);
+  });
   addEventListener('portfolio:camerarest', rememberScene);
   addEventListener('portfolio:materialchange', rememberScene);
   addEventListener('portfolio:phoneview', (event) => {
@@ -356,12 +362,15 @@
   addEventListener('popstate', (event) => {
     historyDepth = event.state?.portfolioDepth || 0;
     const scene = normalize(event.state?.portfolioScene);
+    document.getElementById('text-view')?.close();
+    activeScene = scene;
+    I.restoreLocale(location.pathname.match(/^\/(ro|ru)(?:\/|$)/)?.[1] || 'en');
+    I.syncPage(pageKey(scene));
     if (!booted) {
       intro?.dispose();
       boot('history', scene);
       return;
     }
-    activeScene = scene;
     queuedIntent = null;
     trackScene(scene);
     void changeScene(scene, { historyMove: true });
@@ -489,7 +498,7 @@
     if (
       !(target instanceof Element) ||
       target.closest(
-        '#portfolio-ui,.desk-phone,button,a,input,textarea,select,[role="button"],[role="menu"],#work-companion'
+        '#portfolio-ui,dialog[open],.desk-phone,button,a,input,textarea,select,[role="button"],[role="menu"],#work-companion'
       )
     )
       return false;

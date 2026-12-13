@@ -2,13 +2,13 @@
 
 ## Build order
 
-Run `node scripts/build.cjs` at the repository root. It validates [project metadata](../authoring/README.md), writes the three dictionaries, compiles the browser translation helper and builds identical `site/index.html` and `site/404.html` entry documents. With `--media`, FFmpeg updates the responsive desk copies and project thumbnails before HTML generation. Syntax checks cover the inline scripts and the JavaScript files at the root of `site/`.
+Run `node scripts/build.cjs` at the repository root. It validates [project metadata](../authoring/README.md), writes the three dictionaries, compiles the browser translation helper and generates a document for each route and language, a separate error page, crawl rules and an image sitemap. With `--media`, FFmpeg updates the responsive desk copies and project thumbnails before HTML generation. Syntax checks cover the inline scripts and the JavaScript files at the root of `site/`.
 
 [adapt-entry-shell.cjs](adapt-entry-shell.cjs) defines the CSS and deferred script sequence. It embeds the catalogue, image candidates, failure handler and the [eye modules](intro/) into the entry document. The public entry has no dependency on the old compiled renderer. The original bundle and its historical adapters remain available for provenance. Do not run a historical patch sequence on the current site.
 
 ## Intro
 
-- The root starts the eye while the studio loads. A native progress element counts eleven deferred scripts and the three clickable desk images. Failed images settle their own slots. The image wait is bounded.
+- Each language homepage starts the eye while the studio loads. A native progress element counts eleven deferred scripts and the three clickable desk images. Failed images settle their own slots. The image wait is bounded.
 - [eye.js](intro/eye.js) builds a glyph atlas and a seeded grid on resize. It updates changed cells and uploads their bounding rectangle to a canvas. [gaze.js](intro/gaze.js) integrates velocity in seconds, applies the pupil response independently, and requires a sustained central fixation to trigger the reflex.
 - [intro.js](intro/intro.js) owns input and handoff. Normal motion allows 1,750 ms from initialization and a 190 ms exit blink. The visitor can skip immediately. Entry waits for usable controls if resources are still arriving. The desk reveal then runs independently for 410 ms.
 - The explicit `/?intro=eye` preview stays open until dismissed. With reduced motion the preview is static and normal visits bypass the animated intro. Direct project links and `?view=…` also bypass it.
@@ -17,7 +17,9 @@ Run `node scripts/build.cjs` at the repository root. It validates [project metad
 
 ## Routing
 
-[entry-flow.js](../site/entry-flow.js) owns route changes. The router maps `/`, `/?view=work`, `/?view=process`, `/?view=about`, `/?view=contact` and `/work/<key>` to studio states. The server and Vercel rewrite direct Work and older Stories paths to the same entry.
+[entry-flow.js](../site/entry-flow.js) maps `/`, `/work`, `/process`, `/about`, `/contact` and `/work/<key>` to the studio. The language prefix is empty for English, `/ro` for Romanian and `/ru` for Russian. Each URL identifies its own language even if a different preference was previously saved. The old `?view=…` addresses and Stories links redirect permanently. The browser removes redundant query parameters on entry. Unknown paths return HTTP 404.
+
+[page-model.cjs](page-model.cjs) is shared by the build and the deferred translation module. It computes the page title, canonical URL, reciprocal language links, social metadata, structured data and text view from [pages.json](../authoring/pages.json). The generated HTML contains the article and links. With JavaScript, the article moves into an accessible dialog. Without JavaScript, the same article is the main content. Route changes update these fields in place. History changes restore both the active scene and the language.
 
 The public bridge is `window.portfolioEntry`. It exposes `ready`, `mode`, `pending`, `enterWork()`, `showHome()`, `back()` and `open(key)`. Subscriptions use `portfolio:entryintent`, `portfolio:entrystate` and `portfolio:entrysettled`. A generation token prevents late transitions from overwriting newer ones. The selected scene owns focus. Inactive scenes are inert.
 

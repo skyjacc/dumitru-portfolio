@@ -1,16 +1,14 @@
-/** Compose the two static Vercel entry points from the same catalogue and assets. */
+/** Generate each localized URL, its discovery metadata, and the interactive studio shell. */
 const fs = require('node:fs');
 const path = require('node:path');
 const site = path.resolve(__dirname, '../site');
 const read = (file) => fs.readFileSync(path.join(site, file), 'utf8');
-const { en, ro, ru } = JSON.parse(read('locales.json'));
+const dictionaries = JSON.parse(read('locales.json'));
+const { en, ro, ru } = dictionaries;
+const copy = require('../authoring/pages.json');
+const { createPageModel } = require('./page-model.cjs');
 const catalogue = JSON.parse(read('portfolio-data.json'));
 const projects = catalogue.projects.filter((project) => project.portfolioCase);
-const escape = (text) =>
-  String(text).replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
-  );
 const inScript = (value) => JSON.stringify(value).replaceAll('<', '\\u003c');
 const keys = new Set();
 const entries = projects.map(({ key, name, images, externalUrl }) => {
@@ -61,9 +59,20 @@ const js = [
   'portfolio-ui',
   'entry-flow',
 ];
-const linkList = entries
-  .map(({ url, name }) => '<a href="' + escape(url) + '">' + escape(name) + ' ↗</a>')
-  .join('\n      ');
+const model = createPageModel(copy, entries, dictionaries);
+const { esc: escape } = model;
+const pages = model.langs.flatMap((lang) => model.keys.map((id) => model.page(id, lang)));
+const attributes = (attrs) =>
+  Object.entries(attrs)
+    .map(([k, v]) => k + '="' + escape(v) + '"')
+    .join(' ');
+const google = 'o5JQsLK2NmzmlNpHgo5bMlbALAHSEY4GY4R_kydcwq8';
+const onDisk = (url) => (url === '/' ? 'index.html' : url.slice(1) + '.html');
+function write(name, content) {
+  const target = path.join(site, name);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  if (!fs.existsSync(target) || read(name) !== content) fs.writeFileSync(target, content);
+}
 const criticalImage = media.laptop;
 // Original reference frames, explicitly requested by the user. See hero/walker/SOURCE.txt.
 // Keep the original raster contour and droplets. Only its interior lettering
@@ -74,42 +83,47 @@ const walker = `<div id="loader-walker" data-frame="0" data-state="waiting" data
 const introSource = (name) => fs.readFileSync(path.join(__dirname, 'intro', name), 'utf8').trim();
 const introCode = ['eye.js', 'gaze.js', 'intro.js'].map(introSource).join('\n');
 if (/<\/script/i.test(introCode)) throw Error('Unsafe inline intro source');
-const html = `<!doctype html>
-<html lang="en">
+for (const page of pages) {
+  const { lang, id } = page;
+  const entry = entries.find((item) => item.key === id);
+  const words = copy[lang].pages[id];
+  if (
+    !words.title ||
+    !words.heading ||
+    !words.description ||
+    !words.paragraphs.length ||
+    (entry && (entry.images.length !== words.alt?.length || words.alt.some((text) => !text)))
+  ) {
+    throw Error('Incomplete content at ' + page.path);
+  }
+  const html = `<!doctype html>
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080808">
-  <meta name="robots" content="noindex,nofollow">
-  <title>${escape(en['site.title'])}</title>
-  <meta name="description" content="${escape(en['site.description'])}">
+  <title>${escape(page.title)}</title>
+  ${page.metas.map((attrs) => '<meta ' + attributes(attrs) + '>').join('\n  ')}
+  ${page.links.map((attrs) => '<link ' + attributes(attrs) + '>').join('\n  ')}
+  ${page.path === '/' ? '<meta name="google-site-verification" content="' + google + '">' : ''}
+  <script type="application/ld+json" id="page-schema">${inScript(page.schema)}</script>
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <style>@font-face{font-family:StudioHand;font-style:normal;font-weight:400 600;font-display:swap;src:url(/assets/fonts/studio/caveat-latin.woff2) format("woff2")}${introSource('intro.css')}</style>
   <link rel="preload" href="/assets/fonts/studio/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/studio/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <script>
-    if (!/^\\/(work|stories)(?:\\/|$)/.test(location.pathname) && !new URLSearchParams(location.search).has('view')) {
-      const preload = document.createElement('link');
-      preload.rel = 'preload';
-      preload.as = 'image';
-      preload.type = 'image/webp';
-      preload.imageSrcset = ${inScript(criticalImage.srcset)};
-      preload.imageSizes = ${inScript(criticalImage.sizes)};
-      preload.href = '/assets/studio/laptop-384.webp';
-      preload.fetchPriority = 'high';
-      document.head.append(preload);
-    }
-  </script>
+  ${id === 'home' ? '<link rel="preload" as="image" type="image/webp" imagesrcset="' + escape(criticalImage.srcset) + '" imagesizes="' + escape(criticalImage.sizes) + '" fetchpriority="high">' : ''}
+  ${entry ? '<link rel="preload" as="image" type="image/webp" imagesrcset="' + escape(model.cover(entry).srcset) + '" imagesizes="' + escape(model.cover(entry).sizes) + '" fetchpriority="high">' : ''}
   <noscript><style>#studio-loader,#loader-walker,#portfolio-root{display:none!important}html,body{overflow:auto!important}</style></noscript>
 </head>
-<body data-entry="loading">
+<body data-entry="loading" data-page="${id}">
   <main id="portfolio-root" inert></main>
   <section id="studio-loader" role="main" aria-label="Dumitru">
     <canvas aria-hidden="true"></canvas>
     <div class="intro-name"><span class="home-signature">Dumitru</span></div>
-    <button type="button"><span>Skip intro</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10h14m-5.8-5.8 5.8 5.8-5.8 5.8"/></svg></button>
+    <button type="button"><span>${{ en: 'Skip intro', ro: 'Sari peste intro', ru: 'Пропустить заставку' }[lang]}</span><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 10h14m-5.8-5.8 5.8 5.8-5.8 5.8"/></svg></button>
     <div class="intro-foot">
-      <span role="status" id="intro-label">Loading</span>
+      <span role="status" id="intro-label">${{ en: 'Loading', ro: 'Se încarcă', ru: 'Загрузка' }[lang]}</span>
       <progress aria-labelledby="intro-label" value="0" max="${js.length + 3}"></progress>
       <output aria-hidden="true">0%</output>
       <span class="intro-hint"></span>
@@ -127,21 +141,67 @@ ${introCode}
   ${js.map((name) => '<script data-studio-core defer' + (name === 'entry-flow' ? ' fetchpriority="high"' : '') + ' src="/' + name + '.js"></script>').join('\n  ')}
   <script async fetchpriority="low" data-disable-auto-track="1" src="/_vercel/insights/script.js"></script>
   ${walker}
-  <noscript>
-    <main class="static-portfolio">
-      <h1>Dumitru</h1>
-      <p>${escape(en['site.description'])}</p>
-      <nav aria-label="Selected work">
-      ${linkList}
-      </nav>
-      <a href="mailto:andrusciac.dumitru@gmail.com">Email Dumitru</a>
-    </main>
-  </noscript>
+  <article class="static-portfolio" id="reading" role="main">
+      ${page.article()}
+  </article>
+  <script>
+    // The full page is the default when scripts are disabled.
+    (() => {
+      const reading = document.getElementById('reading');
+      const dialog = document.createElement('dialog');
+      dialog.id = 'text-view';
+      dialog.setAttribute('aria-labelledby', 'reading-heading');
+      dialog.innerHTML = '<form method="dialog"><button autofocus type="submit">${escape(copy[lang].close)}</button></form>';
+      reading.removeAttribute('role');
+      reading.before(dialog);
+      dialog.append(reading);
+    })();
+  </script>
 </body>
 </html>
 `;
-for (const name of ['index.html', '404.html']) {
-  const target = path.join(site, name);
-  if (!fs.existsSync(target) || read(name) !== html) fs.writeFileSync(target, html);
+  write(onDisk(page.path), html.replace(/^[ \t]+$/gm, ''));
 }
-console.log('Static entry and project links built for ' + keys.size + ' projects.');
+write(
+  '404.html',
+  `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#080808">
+  <title>404 · ${escape(copy.en.error)} | Dumitru</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/portfolio.css">
+</head>
+<body class="lost-page">
+  <main class="static-portfolio">
+    <span class="home-signature">Dumitru</span>
+    <h1>404</h1>
+    ${model.langs.map((lang) => '<section lang="' + lang + '"><h2>' + escape(copy[lang].error) + '</h2><a href="' + model.route('home', lang) + '">' + escape(dictionaries[lang]['ui.home']) + '</a> · <a href="' + model.route('work', lang) + '">' + escape(dictionaries[lang]['ui.work']) + '</a></section>').join('\n    ')}
+  </main>
+</body>
+</html>
+`
+);
+const urls = pages.map((page) => {
+  const images = page.id === 'home' ? ['/assets/social/desk.jpg'] : page.images;
+  return [
+    '  <url>',
+    '    <loc>' + escape(page.url) + '</loc>',
+    ...images.map(
+      (src) => '    <image:image><image:loc>' + escape(model.origin + src) + '</image:loc></image:image>'
+    ),
+    '  </url>',
+  ].join('\n');
+});
+write(
+  'sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n' +
+    urls.join('\n') +
+    '\n</urlset>\n'
+);
+write('robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + model.origin + '/sitemap.xml\n');
+console.log(pages.length + ' pages, sitemap and 404 built for ' + keys.size + ' projects.');
