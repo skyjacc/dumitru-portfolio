@@ -8,6 +8,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://kisho.work/",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "dumitru-spatial-portfolio\\.vercel\\.app"
+        }
+      ]
+    },
+    {
       "source": "/:path*",
       "destination": "https://kisho.work/:path*",
       "permanent": true,
@@ -15,6 +26,17 @@
         {
           "type": "host",
           "value": "dumitru-spatial-portfolio\\.vercel\\.app"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "destination": "https://kisho.work/",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "dumitru-spatial-portfolio-deksanchannelgmailcoms-projects\\.vercel\\.app"
         }
       ]
     },
@@ -47,6 +69,11 @@
     {
       "source": "/work/process",
       "destination": "/process",
+      "permanent": true
+    },
+    {
+      "source": "/stories",
+      "destination": "/work",
       "permanent": true
     },
     {

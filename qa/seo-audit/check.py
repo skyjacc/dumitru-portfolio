@@ -277,6 +277,7 @@ def main():
                 "http://kisho.work/": "/",
                 "https://www.kisho.work/": "/",
                 "https://www.kisho.work/ro/work/fkd?keep=ok": "/ro/work/fkd?keep=ok",
+                "https://dumitru-spatial-portfolio.vercel.app/": "/",
                 "https://dumitru-spatial-portfolio.vercel.app/contact": "/contact",
             }
         )
