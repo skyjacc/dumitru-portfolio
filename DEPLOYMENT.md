@@ -8,8 +8,13 @@
 2. Подготовь отдельную папку командой `python scripts/release-manifest.py qa/site-review/rc-manifest.json --export qa/site-review/rc-export`. Для каждого выпуска выбирай новое имя каталога. Список файлов ограничен правилами [site/.vercelignore](site/.vercelignore).
 3. Проверь папку как статический сайт. Зафиксируй исходники и собранные файлы в Git. Проверь, соответствует ли выпуск на Vercel отправленному коммиту. При отдельной публикации передавай только файлы из экспорта с `vercel.json` в корне.
 4. После готовности сверь идентификатор выпуска, файлы и прямые ссылки на основном домене. Проверь [обычный вход](https://kisho.work/), [просмотр глаза](https://kisho.work/?intro=eye), [все работы](https://kisho.work/work) и [проект](https://kisho.work/work/fkd).
-
 5. Проверь публичные адреса командой `python -X utf8 qa/seo-audit/check.py --url https://kisho.work`. В [Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fkisho.work%2F) проверь дату чтения карты и статус главной. Сохрани метатег подтверждения владельца в генераторе и публичный файл ключа IndexNow. Сверь [правила обхода](https://kisho.work/robots.txt) и [карту сайта](https://kisho.work/sitemap.xml).
+
+## Выпуск с открытой индексацией от 13 декабря
+
+- На [kisho.work](https://kisho.work/) опубликован [коммит 0e0aa86](https://github.com/skyjacc/dumitru-portfolio/commit/0e0aa86c52555baab1914449e403d86b1a269143). Vercel присвоил выпуску `dpl_6DvjG1XWEwwdUVgw4PYhkfU4Pa3t` статус `READY`. Все 230 файлов совпали с локальным списком по имени и SHA-1.
+- Основной адрес использует HTTPS без `www`. Для `www.kisho.work` в Cloudflare добавлена одна запись CNAME без проксирования. Vercel отвечает кодом 308 с сохранением пути и параметров. Настройки почты и DNS-записи корневого домена остались прежними.
+- Открыты 33 локализованных адреса. Проверены все 33 страницы и выборка из 82 публичных файлов. Google Search Console прочитала карту сайта и обнаружила 33 адреса. В 07:35 МСК проверка отдельных URL подтвердила, что `/` и `/ro` уже в индексе Google. [Подробный отчёт](docs/SEO-2026-12-13.ru.md) отделяет результаты проверок сайта от состояния Google Search Console.
 
 ## История предыдущих публикаций
 

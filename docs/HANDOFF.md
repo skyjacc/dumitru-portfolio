@@ -17,7 +17,7 @@ The Python server resolves localized static pages, redirects older Stories links
 
 ## Search coverage
 
-Run these checks against the local server. The first uses only Python, and the other two use Playwright. The crawl checks canonical URLs, language pairs, metadata, structured data, internal links, redirects, images and error pages. The browser checks compare the rendered and non-scripted pages and exercise navigation, language switches and the reading dialog.
+Run these checks against the local server. The first uses only Python, and the other two use Playwright. The crawl checks canonical URLs, language pairs, metadata, structured data, internal links, redirects, images and error pages. The browser checks compare the rendered and non-scripted pages and exercise navigation, language switches and the reading dialog. They also check that the gallery does not load the desk on direct entry, the first trip home restores the artwork and the profile grid uses thumbnails.
 
 ```sh
 python qa/seo-audit/check.py --url http://127.0.0.1:8943
@@ -25,7 +25,7 @@ python qa/seo-audit/browser.py --url http://127.0.0.1:8943
 python qa/seo-audit/browser.py --engine webkit --url http://127.0.0.1:8943
 ```
 
-Repeat the crawl with `--url https://kisho.work` after publication. This includes the www and hosting-domain redirects. Check Google Search Console separately for the crawler's last fetch and the indexing decision.
+Repeat the crawl with `--url https://kisho.work` after publication. This includes the www and hosting-domain redirects. Check Google Search Console separately for the crawler's last fetch and the indexing decision. [The December search audit](SEO-2026-12-13.ru.md) links to the property, crawl rules, sitemap and reports.
 
 ## Browser coverage
 
