@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <meta name="robots" content="noindex" />
+    <title>The Wrong Path · 404</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --base: #0a0a09;
+        --fg: #ede8df;
+        --muted: #bcb6af;
+        --line: #393530;
+        --accent: #fe8b64;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        width: min(92vw, 1480px);
+        background: var(--base);
+        color: var(--fg);
+        font:
+          16px/1.53 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        padding: clamp(35px, 8vh, 92px) 0 34px;
+        border-bottom: 1px solid var(--line);
+      }
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      h1,
+      h2 {
+        font:
+          400 clamp(45px, 6.6vw, 112px) / 1 Georgia,
+          serif;
+        letter-spacing: -0.052em;
+      }
+      h2 {
+        font-size: clamp(29px, 3vw, 52px);
+        margin: 14px 0;
+      }
+      p,
+      footer {
+        max-width: 45ch;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      em,
+      small {
+        font:
+          italic 400 1em Georgia,
+          serif;
+        color: var(--accent);
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 2.9%;
+        margin: 42px 0 52px;
+      }
+      article {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      a {
+        color: inherit;
+        text-underline-offset: 0.32em;
+        text-decoration-thickness: 1px;
+      }
+      figure a {
+        display: block;
+        text-decoration: none;
+      }
+      figure a:hover h2,
+      a:hover {
+        color: var(--accent);
+      }
+      a:focus-visible {
+        outline: 2px solid #ffc797;
+        outline-offset: 5px;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 683/400;
+      }
+      .links,
+      footer {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 19px;
+        max-width: none;
+      }
+      footer {
+        padding: 24px 0 56px;
+        border-top: 1px solid var(--line);
+        justify-content: space-between;
+      }
+      @media (max-width: 850px) {
+        header {
+          display: grid;
+          gap: 16px;
+          padding-bottom: 24px;
+        }
+        main {
+          grid-template-columns: 1fr;
+          gap: 36px;
+          margin-block: 26px 36px;
+        }
+        header p,
+        p {
+          max-width: 55ch;
+        }
+        article {
+          gap: 12px;
+        }
+        h2 {
+          margin-block: 14px 8px;
+        }
+        footer {
+          justify-content: start;
+        }
+      }
+      .intro {
+        display: grid;
+        gap: 14px;
+        max-width: 49ch;
+      }
+      .intro a {
+        font-size: 19px;
+        color: var(--accent);
+        justify-self: start;
+        line-height: 1.55;
+      }
+      .intro a:hover {
+        color: var(--fg);
+      }
+      .links {
+        gap: 7px 17px;
+        font-size: 15px;
+      }
+      .links a,
+      footer a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 36px;
+      }
+      .links a:first-child {
+        color: var(--accent);
+      }
+      .links a:first-child:hover {
+        color: var(--fg);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>The Wrong <em>Path</em></h1>
+      <div class="intro">
+        <p>
+          Три пейзажа для страницы 404 меняются с датой и временем на устройстве. Нажми на указатель
+          Home, чтобы вернуться на kisho.work. Пробел ставит анимацию на паузу.
+        </p>
+        <a href="Year.html">Посмотреть, как меняется год →</a>
+      </div>
+    </header>
+    <main>
+      <article>
+        <figure>
+          <a href="Mist.html"
+            ><img src="preview/Mist.png" alt="Тропа уходит в горный туман" />
+            <h2><small>01</small> Туман</h2></a
+          >
+          <figcaption>
+            <p>
+              Туман закрывает дальний поворот. К марту из проталин у дороги пробиваются первые цветы.
+            </p>
+          </figcaption>
+        </figure>
+        <div class="links">
+          <a aria-label="Сезоны — Туман" href="Year.html?scene=Mist">Сезоны</a
+          ><a href="Mist.html" aria-label="Сейчас — Туман">Сейчас</a
+          ><a href="Mist.html?season=classic" aria-label="Исходная сцена — Туман">Исходная сцена</a
+          ><a href="Mist.html?day=56&amp;hour=14">Оттепель</a
+          ><a href="preview/Mist-phone.png" aria-label="Телефон — Туман">Телефон</a>
+        </div>
+      </article>
+      <article>
+        <figure>
+          <a href="Lake.html"
+            ><img src="preview/Lake.png" alt="Красная луна над озером и оборванный настил" />
+            <h2><small>02</small> Озеро</h2></a
+          >
+          <figcaption>
+            <p>Зимой вокруг свай трескается лёд. Весной в полыньях снова появляется лунная дорожка.</p>
+          </figcaption>
+        </figure>
+        <div class="links">
+          <a aria-label="Сезоны — Озеро" href="Year.html?scene=Lake">Сезоны</a
+          ><a href="Lake.html" aria-label="Сейчас — Озеро">Сейчас</a
+          ><a href="Lake.html?season=classic" aria-label="Исходная сцена — Озеро">Исходная сцена</a
+          ><a href="Lake.html?day=18&amp;hour=21">Ледостав</a
+          ><a href="preview/Lake-phone.png" aria-label="Телефон — Озеро">Телефон</a>
+        </div>
+      </article>
+      <article>
+        <figure>
+          <a href="Whiteout.html"
+            ><img src="preview/Whiteout.png" alt="Светлая тропа среди полевых маков" />
+            <h2><small>03</small> Перевал</h2></a
+          >
+          <figcaption>
+            <p>
+              Дорога уходит в облака. Снег сходит со склона, и к июню по обе стороны тропы раскрываются
+              маки.
+            </p>
+          </figcaption>
+        </figure>
+        <div class="links">
+          <a aria-label="Сезоны — Перевал" href="Year.html?scene=Whiteout">Сезоны</a
+          ><a href="Whiteout.html" aria-label="Сейчас — Перевал">Сейчас</a
+          ><a href="Whiteout.html?season=classic" aria-label="Исходная сцена — Перевал"
+            >Исходная сцена</a
+          ><a href="Whiteout.html?day=168&amp;hour=13">Маки</a
+          ><a href="preview/Whiteout-phone.png" aria-label="Телефон — Перевал">Телефон</a>
+        </div>
+      </article>
+    </main>
+    <footer>
+      <a href="Year.html?scene=Lake&amp;day=343&amp;hour=21">Первый лёд</a
+      ><a href="preview/lake-seasons.png">Озеро в декабре, январе и марте</a
+      ><a href="Year.html?scene=Whiteout&amp;day=113&amp;hour=14">Весна на перевале</a>
+    </footer>
+  </body>
+</html>
