@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-scene="SCENE_NAME">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="SCENE_COLOR" />
+    <link rel="icon" href="data:," />
+    <title>404 · The Wrong Path / SCENE_NAME</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #080808;
+        --ink: #f5eee3;
+        --accent: #ffbd91;
+        --control: #e2dacf;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      :root[data-scene="Whiteout"] {
+        color-scheme: light;
+        --paper: #f1ede4;
+        --ink: #302d29;
+        --accent: #8b2816;
+        --control: #282521;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      @media (scripting: enabled) {
+        main:not(.ready):not(.fallback) :is(h1, #action) {
+          visibility: hidden;
+          animation: wait 1s step-end forwards;
+        }
+        @keyframes wait {
+          to {
+            visibility: visible;
+          }
+        }
+      }
+      main {
+        position: fixed;
+        inset: 0;
+        isolation: isolate;
+        overflow: hidden;
+        height: 100vh;
+        height: 100dvh;
+        background: var(--paper);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      canvas.sharp {
+        image-rendering: crisp-edges;
+        image-rendering: pixelated;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #action {
+        position: absolute;
+        top: 57%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 155px;
+        height: 60px;
+        display: grid;
+        place-items: center;
+        min-block-size: 52px;
+        min-inline-size: 96px;
+        color: inherit;
+        text-underline-offset: 0.2em;
+        touch-action: manipulation;
+        font-size: 22px;
+      }
+      a,
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+      #action:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+        box-shadow: 0 0 0 4px var(--paper);
+      }
+      #hold {
+        position: absolute;
+        bottom: max(9px, env(safe-area-inset-bottom));
+        right: max(12px, env(safe-area-inset-right));
+        color: var(--control);
+        background: transparent;
+        min-block-size: 46px;
+        min-inline-size: 46px;
+        font:
+          14px/1.1 Consolas,
+          monospace;
+        letter-spacing: -0.08em;
+        opacity: 0.63;
+        border: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      #hold:hover,
+      #hold:focus-visible {
+        opacity: 1;
+      }
+      #hold:active {
+        color: var(--accent);
+        transform: scale(0.91);
+      }
+      #action {
+        cursor: pointer;
+      }
+      #action:focus-visible {
+        border-radius: 1px;
+      }
+      #hold span {
+        display: inline-block;
+        vertical-align: middle;
+        line-height: 1;
+        text-shadow:
+          0 0 3px var(--paper),
+          0 0 7px var(--paper),
+          0 0 10px var(--paper);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #hold:active {
+          transform: none;
+        }
+      }
+      h1 {
+        position: absolute;
+        left: 50%;
+        top: 32%;
+        transform: translate(-50%, -50%);
+        font-size: clamp(58px, 12vw, 144px);
+        font-weight: 400;
+        margin: 0;
+      }
+      h1 span,
+      .sr,
+      .ready #action span,
+      .ready h1 {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: none;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        white-space: nowrap;
+        clip-path: inset(50%);
+        padding: 0;
+        margin: -1px;
+        border: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #hold {
+          transition:
+            opacity 160ms ease-out,
+            transform 120ms ease-out;
+        }
+      }
+      @media (forced-colors: active) {
+        canvas,
+        #hold {
+          display: none !important;
+        }
+        .ready h1,
+        .ready #action span {
+          clip-path: none;
+          position: static;
+          width: auto;
+          height: auto;
+          white-space: normal;
+        }
+        .ready h1 {
+          position: absolute;
+          left: 50%;
+          top: 28%;
+          transform: translate(-50%, -50%);
+        }
+        #action {
+          color: LinkText;
+          background: Canvas;
+          outline: 1px solid LinkText;
+          left: 50% !important;
+          top: 57% !important;
+        }
+        #action:focus-visible {
+          outline: 3px solid Highlight;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage">
+      <h1>404<span> · The Wrong Path. Page not found.</span></h1>
+      <p id="narration" class="sr">SCENE_DESCRIPTION</p>
+      <canvas id="world" aria-hidden="true"></canvas>
+      <a id="action" href="https://kisho.work/?intro=off" aria-label="Home — kisho.work"
+        ><span>Home</span></a
+      >
+      <button id="hold" type="button" aria-label="Pause animation" title="Pause animation" hidden>
+        <span aria-hidden="true">II</span>
+      </button>
+    </main>
+    <!-- scripts -->
+  </body>
+</html>
